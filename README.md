@@ -53,3 +53,11 @@ Edit `public/data/gift.json` to update:
 - `hello`: Welcome speech bubble on arrival
 - `pics` & `captions`: Image paths under `public/images/gallery/` and their captions
 - `video`: Optional video URL shown on the living room screen when sitting down
+
+## Playing together
+
+- Choose **19th** or click the cake. Both people walk to the table. Choose **Play all** to run the ten scenes, or select one to replay it. Drag to orbit, scroll to zoom, and press Escape or Done to leave.
+- Press **G** for Our duet. Tap the ring or press Space as the two rings meet. Each of 19 beats scores once. The best result is saved in your browser. Press G again or use the close button to stop.
+- The map shows the live room, gold doorways, your companion in rose, and dots along your planned walk. Click it to choose a room. Movement takes over from auto-walking.
+
+Run the regression suite with `node --test tests/*.js`. The motion and scoring helpers are independent of the renderer. Birthday hand targets resolve in `choreography.js` after both character poses, and `motion.js` supplies floor and stair gait.
