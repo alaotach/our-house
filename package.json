@@ -1,0 +1,15 @@
+{
+  "name": "our-house",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Our House — an interactive three-level walkable 3D memory gallery built with Three.js.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

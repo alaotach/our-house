@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#232229">
+  <meta name="description" content="Our House — an interactive three-level walkable memory gallery.">
+  <title>Our House</title>
+</head>
+<body>
+<canvas id="world" aria-label="Our House, a walkable photo gallery"></canvas>
+<div id="shade"></div>
+<header>
+<button id="home" title="Return to the living room" aria-label="Return to the living room"><svg viewBox="0 0 36 36"><path d="M2 12 18 3l16 9v2H2zM4 29h28M2 33h32M7 17v9m7-9v9m8-9v9m7-9v9"/><circle cx="18" cy="10" r="1.1" fill="currentColor"/></svg><span><small id="level">Ground floor</small><span id="where">Living room</span></span></button>
+<nav><button id="map" data-icon="map" title="Rooms" aria-label="Rooms"><span>Rooms</span></button><button id="bday-btn" title="19th Birthday" aria-label="Celebrate 19th Birthday">19th</button><button id="wardrobe-btn" title="Wardrobe" aria-label="Change clothes" data-icon="hand"></button><button id="effects" title="Mute effects" aria-label="Mute effects" data-icon="sound"></button><button id="music" aria-label="Play music" title="Play music" data-icon="dance"></button><button id="edit" aria-label="Personalize house" title="Personalize house" data-icon="edit"></button><button id="full" title="Fullscreen" aria-label="Fullscreen" data-icon="full"></button><button id="help" title="Controls" aria-label="Controls" data-icon="help"></button></nav>
+</header>
+<div id="tag"><div id="speech"></div><span><b>♥</b> <span id="name"></span></span></div>
+<div id="joystick"><i></i></div>
+<div id="tips"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><i data-icon="mouse"></i> Drag to look</span></div>
+<button id="shelf" hidden>♥ Pull the red book</button><div id="actions">
+<button id="view"><i data-icon="photo"></i><span>View photo</span><kbd>E</kbd></button>
+<button id="sit"><i data-icon="bench"></i><span>Sit together</span><kbd>F</kbd></button>
+<button id="hug"><i data-icon="heart"></i><span>Hug</span><kbd>H</kbd></button>
+<button id="dance"><i data-icon="dance"></i><span>Dance</span><kbd>G</kbd></button>
+</div>
+<dialog id="viewer"><button class="close" aria-label="Close" data-icon="x"></button>
+<div id="picture"><img id="large" alt="Framed memory"><video id="movie" controls playsinline hidden></video></div>
+<div class="caption"><button id="prev" aria-label="Previous photo" data-icon="prev"></button><div><h2 id="caption"></h2><p id="counter"></p></div><button id="next" aria-label="Next photo" data-icon="next"></button></div>
+</dialog>
+<dialog id="settings"><button class="close" aria-label="Close" data-icon="x"></button><h2>Make it yours</h2>
+<form id="custom">
+<div class="pair"><label>From<input id="from" maxlength="24" required></label><label>To<input id="to" maxlength="24" required></label></div>
+<label>Dedication<input id="note" maxlength="70" required></label>
+<label>Welcome message<input id="hello" maxlength="60"></label>
+<div class="label">Gallery photos</div><div id="thumbs"></div><input type="file" accept="image/*" id="upload" hidden>
+<label>Photo caption<input id="text" maxlength="100"></label>
+<div class="row"><button type="button" id="replace">Replace photo</button><button type="button" id="addvideo">Add video</button><button type="button" id="remove" hidden>Remove video</button></div>
+<input id="clip" type="file" accept="video/mp4,video/webm" hidden>
+<p id="info">Changes stay in this browser. Download a copy to share the museum with your photos and messages.</p>
+<div class="row"><button class="primary">Save changes</button><button id="export" type="button">Download gift</button></div></form></dialog>
+<dialog id="guide"><button class="close" aria-label="Close" data-icon="x"></button><h2>Exploring together</h2>
+<p>Click the floor to walk, or use WASD, the arrow keys or the touch joystick. Drag the room to look around. Scroll to zoom.</p><p>Tap the furniture or choose Explore. Select Rooms to travel, or walk to a door. In the living room, walk right for upstairs or left for the gaming basement. Choose a different floor in Rooms to walk there. Move to stop or turn back. The upstairs reading room holds a secret. Your companion will follow as you walk.</p>
+<dl><dt>Explore or view photo</dt><dd>E</dd><dt>Sit down or stand up</dt><dd>F</dd><dt>Start or stop dancing</dt><dd>G</dd><dt>Hug or release</dt><dd>H</dd><dt>Choose a room</dt><dd>M</dd><dt>Return home</dt><dd>Home</dd></dl>
+<button class="primary" id="back">Back to the house</button></dialog>
+<dialog id="panel"><button class="close" aria-label="Close" data-icon="x"></button><div id="inside"></div></dialog><div id="peekframe" hidden></div><div id="detail" hidden><div id="detailText"></div><button id="exitDetail">Back</button></div><div id="notice" role="status" hidden></div>
+<div id="loader"><h1>Our House</h1><div>From <em id="sender"></em> &nbsp; | &nbsp; To <em id="recipient"></em></div><div class="bar"><div></div></div><small>Turning on the lights</small></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
