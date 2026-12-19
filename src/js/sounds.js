@@ -53,6 +53,7 @@ function playBubblePlop(ac, when, freq = 320, vol = 0.09) {
 
 export function setMomentsMuted(isMuted) {
   muted = !!isMuted;
+  if (muted) stopBirthdaySong();
   if (showerGain && ctx) {
     showerGain.gain.setTargetAtTime(muted ? 0 : 0.085, ctx.currentTime, 0.2);
   }
@@ -254,7 +255,7 @@ export function playMomentSound(id) {
   }
 }
 
-function playBellNote(ac, freq, when, dur = 0.5, vol = 0.06) {
+function playBellNote(ac, freq, when, dur = 0.5, vol = 0.06, bus = ac.destination) {
   const o = ac.createOscillator();
   const o2 = ac.createOscillator();
   const g = ac.createGain();
@@ -269,18 +270,30 @@ function playBellNote(ac, freq, when, dur = 0.5, vol = 0.06) {
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g);
   o2.connect(g2).connect(g);
-  g.connect(ac.destination);
+  g.connect(bus);
   o.start(when);
   o2.start(when);
   o.stop(when + dur + 0.05);
   o2.stop(when + dur + 0.05);
 }
 
+let songBus;
+export function stopBirthdaySong() {
+  if (!songBus) return;
+  const old = songBus;
+  songBus = null;
+  old.gain.setTargetAtTime(0, old.context.currentTime, 0.018);
+  setTimeout(() => old.disconnect(), 110);
+}
+
 export function playHappyBirthday() {
+  stopBirthdaySong();
   if (muted) return;
   const ac = getCtx();
   if (!ac) return;
   const now = ac.currentTime + 0.05;
+  songBus = ac.createGain();
+  songBus.connect(ac.destination);
   // Classic music-box Happy Birthday in C major: [midi, beat_offset, dur_beats]
   const beat = 0.34;
   const notes = [
@@ -291,7 +304,7 @@ export function playHappyBirthday() {
   ];
   for (const [m, off, d] of notes) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
-    playBellNote(ac, freq, now + off * beat, d * beat * 1.35, 0.06);
+    playBellNote(ac, freq, now + off * beat, d * beat * 1.35, 0.06, songBus);
   }
 }
 

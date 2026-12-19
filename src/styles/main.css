@@ -246,3 +246,106 @@ body,dialog{color:#ffe5bc}
 .confetti-piece{position:fixed;top:-10vh;border-radius:2px;opacity:.95;animation:confettiFall 3.4s cubic-bezier(.22,.61,.36,1) forwards}
 @keyframes confettiFall{0%{transform:translate3d(0,-10vh,0) rotate(0deg);opacity:1}80%{opacity:1}100%{transform:translate3d(28px,108vh,0) rotate(680deg);opacity:0}}
 @media(max-width:715px){#bday-bar{bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px));padding:6px 8px;gap:4px}}
+
+/* Leave the entire playfield available to the active camera. */
+body.celebrating :is(#tips,#joystick,#tag,#actions,#minimap,#shelf,#notice,#home,nav > :not(#full,#effects,#music)) {display:none}
+body.celebrating header {justify-content:flex-end;pointer-events:none}
+body.celebrating nav {pointer-events:auto}
+body.celebrating #bday-bar {bottom:20px;width: min(840px,94vw);}
+
+/* The medallion stays clear of the movement stick, including landscape. */
+#minimap {box-shadow:0 5px 25px #10080688}
+.mm-badge {background:#251814;border:1px solid #e2b37290;color:#ffe4b9;bottom:-16px}
+#tips {bottom:203px}
+.closeup #minimap,body:has(#couple-bar:not([hidden])) #minimap {display:none}
+@media (max-width:715px),(pointer:coarse) {
+  #minimap {bottom:max(102px,env(safe-area-inset-bottom));left:auto;right:16px;width:116px;height:116px}
+  .mm-canvas {height:116px;width:116px}
+  #joystick {bottom:104px}
+}
+@media(max-height:500px) {
+  #joystick {bottom:12px}
+}
+@media(max-width:560px) {
+  nav {gap:4px}
+  nav button,#wardrobe-btn {width:32px;height:32px}
+  #bday-btn {height:32px;padding:0 9px}
+  #home svg {display:none}
+  #where {font-size:16px;letter-spacing:0;line-height:1.1}
+  #level {font-size:9px}
+  #full {display:none}
+  header {gap:6px;inset:14px 10px auto}
+}
+@media(max-width:380px) {
+  #music {display:none}
+  #where {max-width:86px}
+}
+body.celebrating #bday-bar {
+  box-sizing:border-box;
+  bottom:max(14px,env(safe-area-inset-bottom));
+  gap:9px;
+  padding:13px 16px 12px;
+  width:min(866px,96vw);
+  border:1px solid #d69a7780;
+  border-radius:20px;
+  background:linear-gradient(115deg,#341923f5,#201419f7 67%,#2a1b1cf5);
+  box-shadow:0 14px 38px #10070cb3,inset 0 1px #ffce8c26;
+  backdrop-filter:blur(15px)
+}
+.bday-meta {flex-wrap:nowrap;padding:0;gap:8px}
+.bday-title {font:italic 22px Georgia,serif;color:#ffd69b;white-space:nowrap}
+.bday-phase {font-size:14px;font-weight:500}
+.bday-stats {font-size:11px;text-align:center;letter-spacing:.6px;color:#e9bcad}
+.bday-meta button {padding:6px 12px;font-size:13px;font-weight:600;border-radius:16px}
+.bday-meta .sequence {background:#ffd296;color:#42211c}
+.bday-meta .finish {border:1px solid #efc1ad70}
+.chapter-track {height:2px;background:#efbb941c;overflow:hidden}
+.chapter-track i {display:block;width:100%;height:100%;background:linear-gradient(90deg,#d86f88,#ffcf8d);transform-origin:left}
+.bday-buttons {gap:5px}
+.bday-buttons button {flex:1;padding:0 10px;height:34px}
+.bday-buttons .active {background:#f6b0b4;color:#3f1520;border-color:#ffcbab}
+.bday-buttons .earned:not(.active) {color:#ffda92;border-color:#d4a567}
+@media(max-width:790px) {
+  .bday-meta {flex-wrap:wrap}
+  .bday-title {flex:1;font-size:19px}
+  .bday-phase {order:4;flex:0 0 100%;font-size:13px}
+  body.celebrating #bday-bar {gap:7px;padding:10px 10px 8px}
+  .bday-buttons button {height:32px;font-size:12px;padding:0 8px}
+}
+@media(max-height:530px) {
+  body.celebrating #bday-bar {bottom:4px;gap:3px;padding:4px 8px}
+  .bday-buttons {flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:none}
+  .bday-stats,.bday-title {display:none}
+  .bday-phase {flex:1;order:0}
+  .bday-meta {flex-wrap:nowrap}
+}
+#duet {
+  position:fixed;z-index:6;bottom:108px;left:50%;transform:translateX(-50%);
+  background:#24131deb;border:1px solid #f2cba087;border-radius:23px;
+  padding:12px 18px;color:#ffe3b5;width:min(310px,90vw);text-align:center;
+  box-shadow:0 8px 30px #180a108c;backdrop-filter:blur(12px)
+}
+.duet-title {display:flex;align-items:center;justify-content:space-between;margin-right:30px}
+.duet-title span {font:italic 21px Georgia,serif}
+.duet-title output {font-size:14px;font-variant-numeric:tabular-nums}
+.duet-close {position:absolute;right:9px;top:8px;width:32px;height:32px;font-size:22px}
+.beat-pad {height:86px;width:100%;position:relative;touch-action:manipulation}
+.beat-pad i {width:58px;height:58px;border-radius:50%;position:absolute;inset:0;margin:auto;pointer-events:none}
+.beat-pad span {position:relative;font-size:13px;font-weight:600}
+.beat-pad .target {background:#612c43;border:1px solid #ee9eb3}
+.beat-pad .runner {border:2px solid #ffce83}
+.beat-pad.now .target {box-shadow:0 0 20px #ffbf8096;background:#a85545}
+.beat-pad.scored .target,.beat-pad.complete .target {background:#ffd598}
+.beat-pad:is(.scored,.complete) span {color:#311824}
+.beat-pad.complete .runner {display:none}
+.duet-feedback {font-size:13px;min-height:17px;color:#ffe6cd}
+.dancing :is(#tag,#tips,#minimap,#shelf) {display:none}
+@media(max-height:520px) {#duet {bottom:76px;left:auto;right:12px;transform:none;width:175px}}
+.dancing #joystick {display:none}
+@media(min-width:930px) and (min-height:520px) {
+  #duet {left:20px;bottom:24px;transform:none;width:260px}
+}
+@media(max-width:929px) and (min-height:520px) {
+  #duet {bottom:max(20px,env(safe-area-inset-bottom))}
+  .dancing #actions {display:none}
+}

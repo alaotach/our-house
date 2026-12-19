@@ -40,8 +40,7 @@ const easeOutBack = (x) => {
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
-const easeInOutCubic = (x) =>
-  x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 /**
  * Generates a small crisp canvas sprite texture (musical note, heart, or sparkle)
@@ -121,7 +120,7 @@ export function createBirthdayController() {
     heartTimer: 0,
     noteTimer: 0,
     breathTimer: 0,
-    feedCycleSoundDone: -1,
+
     eatCycleSoundDone: -1,
     blowExtinguished: false,
     blowCheerDone: false,
@@ -139,9 +138,12 @@ export function createBirthdayController() {
     propsAttached: false,
 
     setAction(act, roomState) {
+      // Interrupted actions must leave the table in a coherent state.
+      if (this.activeAction === 'blow' && this.candlesLit) this.candleGlows = [1, 1];
+      this.confettiQueue = this.sparkleTimer = this.heartTimer = this.noteTimer = 0;
       this.activeAction = act;
       this.actionTime = 0;
-      this.feedCycleSoundDone = -1;
+
       this.eatCycleSoundDone = -1;
       this.blowExtinguished = false;
       this.blowCheerDone = false;
@@ -157,7 +159,7 @@ export function createBirthdayController() {
       } else if (act === 'song') {
         this.songsSung += 1;
         this.setPhase('Singing Happy Birthday together');
-        this.noteTimer = 6.2;
+        this.noteTimer = 9.4;
         this.confettiQueue += 42;
         this.heartsEarned += 2;
         this.onSoundEvent?.('song');
@@ -170,6 +172,8 @@ export function createBirthdayController() {
         this.onSoundEvent?.('sparkle');
         this.onSpeech?.('Close your eyes and wish for everything you dream of');
       } else if (act === 'blow') {
+        this.cakeCut = false;
+        if (roomState) roomState.cakeCut = false;
         if (!this.candlesLit) {
           this.candlesLit = true;
           this.candleGlows = [1, 1];
@@ -177,15 +181,18 @@ export function createBirthdayController() {
         }
         this.setPhase('Taking a deep breath...');
         this.breathTimer = 0;
-        this.onSpeech?.('Deep breath... now blow out the 19 candles!');
+        this.onSpeech?.('Deep breath... now blow out the candles!');
       } else if (act === 'cut') {
+        this.cakeCut = false;
+        this.cutProgress = 0;
+        if (roomState) roomState.cakeCut = false;
         this.setPhase('Holding the cake knife together...');
         this.onSpeech?.('Let us cut the very first slice together');
       } else if (act === 'feed') {
         this.cakeCut = true;
         this.cutProgress = 1;
         if (roomState) roomState.cakeCut = true;
-        if (this.sliceBitesLeft <= 0) this.sliceBitesLeft = 4;
+        this.sliceBitesLeft = 4;
         this.setPhase('Scooping the sweetest bite for her...');
         this.heartsEarned += 2;
         this.onSpeech?.('Say ahh... the sweetest bite for the sweetest girl');
@@ -193,11 +200,13 @@ export function createBirthdayController() {
         this.cakeCut = true;
         this.cutProgress = 1;
         if (roomState) roomState.cakeCut = true;
-        if (this.sliceBitesLeft <= 0) this.sliceBitesLeft = 4;
+        if (!this.sliceBitesLeft) this.sliceBitesLeft = 4;
+        this.eatEnd = 1.3 * this.sliceBitesLeft + 1.08;
         this.setPhase('Sharing birthday cake together');
         this.heartsEarned += 1;
         this.onSpeech?.('Mmm, sharing your 19th birthday cake together');
       } else if (act === 'gift') {
+        this.giftProgress = 0;
         this.giftOpen = true;
         this.sparkleTimer = 4.5;
         this.heartTimer = 3.5;
@@ -263,7 +272,9 @@ export function createBirthdayController() {
     step(dt, roomState) {
       this.globalTime += dt;
       if (this.activeAction) {
-        this.actionTime += dt;
+        const cap =
+          this.activeAction === 'feed' ? 12.8 : this.activeAction === 'eat' ? this.eatEnd : Infinity;
+        this.actionTime = Math.min(cap, this.actionTime + dt);
       }
 
       const t = this.actionTime;
@@ -273,7 +284,7 @@ export function createBirthdayController() {
         if (t < 1.05) {
           this.setPhase('Inhaling deeply...');
         } else if (t < 2.35) {
-          this.setPhase('Blowing out the 19 candles...');
+          this.setPhase('Blowing out the candles…');
           this.breathTimer += dt;
           // Extinguish candle "1" then "9" smoothly
           this.candleGlows[0] = Math.max(0, 1 - smoothstep(1.25, 1.85, t));
@@ -327,55 +338,32 @@ export function createBirthdayController() {
         }
       }
 
-      // Looping FEED choreography sound & bite counter
-      if (this.activeAction === 'feed') {
-        const cycleDur = 3.2;
-        const cycleIdx = Math.floor(t / cycleDur);
-        const phase = (t % cycleDur) / cycleDur;
-        if (phase < 0.28) {
-          this.setPhase('Scooping frosting and strawberry onto the fork...');
-        } else if (phase < 0.58) {
-          this.setPhase('Bringing the sweet bite closer to her...');
-        } else if (phase < 0.78) {
-          this.setPhase('Say ahh... feeding her a bite!');
-          if (this.feedCycleSoundDone !== cycleIdx) {
-            this.feedCycleSoundDone = cycleIdx;
-            this.totalBitesEaten += 1;
-            this.sliceBitesLeft = Math.max(0, this.sliceBitesLeft - 1);
-            if (this.sliceBitesLeft === 0) this.sliceBitesLeft = 4;
-            this.heartsEarned += 1;
-            this.heartTimer = 1.6;
-            this.onSoundEvent?.('bite');
-            this.onStatsChange?.(this.getStats());
-          }
-        } else {
-          this.setPhase('So yummy! Look at that happy smile');
+      // Count each actual fork contact once, including a long frame that
+      // crosses a threshold. A finished plate stays empty until another serving.
+      if (this.activeAction === 'feed' || this.activeAction === 'eat') {
+        const feed = this.activeAction === 'feed';
+        const first = feed ? 3.2 * 0.65 : 2.6 * 0.54;
+        const interval = feed ? 3.2 : 1.3;
+        const contact = Math.min(3, Math.floor((t - first) / interval));
+        while (this.eatCycleSoundDone < contact && this.sliceBitesLeft > 0) {
+          this.eatCycleSoundDone++;
+          this.totalBitesEaten++;
+          this.sliceBitesLeft--;
+          this.heartsEarned++;
+          this.heartTimer = 1.6;
+          this.onSoundEvent?.('bite');
+          this.onStatsChange?.(this.getStats());
         }
-      }
-
-      // Looping EAT choreography sound & bite counter
-      if (this.activeAction === 'eat') {
-        const cycleDur = 2.6;
-        const cycleIdx = Math.floor(t / cycleDur);
-        const phase = (t % cycleDur) / cycleDur;
-        if (phase < 0.45) {
-          this.setPhase('Taking a bite of birthday cake together...');
-        } else {
-          this.setPhase('Sharing smiles between bites');
-          if (this.eatCycleSoundDone !== cycleIdx) {
-            this.eatCycleSoundDone = cycleIdx;
-            this.totalBitesEaten += 2;
-            this.sliceBitesLeft = Math.max(0, this.sliceBitesLeft - 1);
-            if (this.sliceBitesLeft === 0) this.sliceBitesLeft = 4;
-            this.heartsEarned += 1;
-            this.onSoundEvent?.('bite');
-            this.onStatsChange?.(this.getStats());
-          }
-        }
+        const phase = (t % 3.2) / 3.2;
+        if (!this.sliceBitesLeft) this.setPhase('Last bite! Tap again for another slice.');
+        else if (!feed) this.setPhase(contact % 2 === 0 ? 'Her turn' : 'His turn');
+        else if (phase < 0.28) this.setPhase('A little strawberry on top');
+        else if (phase < 0.65) this.setPhase('First bite for you');
+        else this.setPhase('Worth the wait?');
       }
 
       // Gift lid spring animation
-      const giftTarget = this.giftOpen ? 1 : 0;
+      const giftTarget = this.giftOpen && (this.activeAction !== 'gift' || t >= 0.72) ? 1 : 0;
       this.giftProgress += (giftTarget - this.giftProgress) * (1 - Math.exp(-dt * 4.2));
 
       // Decrement particle emitter timers
@@ -454,30 +442,34 @@ export function createBirthdayController() {
       if (this.herTiara) {
         this.herTiara.visible = this.crownOn;
         if (this.crownOn) {
-          this.herTiara.position.y = 0.285 + Math.sin(this.globalTime * 2.8) * 0.003;
+          this.herTiara.position.y =
+            0.329 + 0.16 * (this.activeAction === 'crown' ? 1 - smoothstep(0, 0.8, this.actionTime) : 0);
         }
       }
 
       const act = this.activeAction;
       if (this.himFork && this.himForkBite) {
         if (act === 'feed') {
-          this.himFork.visible = true;
+          this.himFork.visible =
+            this.sliceBitesLeft > 0 || this.actionTime < (act === 'feed' ? 12.6 : this.eatEnd - 0.1);
           const phase = (this.actionTime % 3.2) / 3.2;
           // Bite sits on fork while scooping & bringing forward, disappears when eaten
-          this.himForkBite.visible = phase < 0.72;
+          this.himForkBite.visible = this.sliceBitesLeft > 0 && phase >= 0.12 && phase < 0.65;
         } else if (act === 'eat') {
-          this.himFork.visible = true;
+          this.himFork.visible =
+            this.sliceBitesLeft > 0 || this.actionTime < (act === 'feed' ? 12.6 : this.eatEnd - 0.1);
           const phase = (this.actionTime % 2.6) / 2.6;
-          this.himForkBite.visible = phase < 0.56;
+          this.himForkBite.visible = this.sliceBitesLeft > 0 && phase >= 0.12 && phase < 0.54;
         } else {
           this.himFork.visible = false;
         }
       }
       if (this.herFork && this.herForkBite) {
         if (act === 'eat') {
-          this.herFork.visible = true;
+          this.herFork.visible = this.sliceBitesLeft > 0 || this.actionTime < this.eatEnd - 0.1;
           const phase = ((this.actionTime + 1.3) % 2.6) / 2.6;
-          this.herForkBite.visible = phase < 0.56;
+          this.herForkBite.visible =
+            this.actionTime > 1.3 && this.sliceBitesLeft > 0 && phase >= 0.12 && phase < 0.54;
         } else {
           this.herFork.visible = false;
         }
@@ -490,7 +482,7 @@ export function createBirthdayController() {
     applyPose(isHer, globalT, bones) {
       const act = this.activeAction;
       if (!act) return false;
-      const { hips, chest, head, eyes, limbs, root } = bones;
+      const { hips, chest, head, eyes, limbs } = bones;
       const t = this.actionTime;
       const sw = Math.sin(globalT * 2.4);
       const swSlow = Math.sin(globalT * 1.45);
@@ -532,7 +524,7 @@ export function createBirthdayController() {
 
       if (act === 'song') {
         // Joyful birthday song: clapping hands on beat + rhythmic sway + happy bounces
-        const beat = Math.sin(globalT * 5.2);
+        const beat = Math.sin((t * TAU) / 0.68);
         const clap = Math.abs(beat);
         hips.position.x += 0.065 * Math.sin(globalT * 2.6);
         hips.position.y += 0.032 * clap;
@@ -688,10 +680,10 @@ export function createBirthdayController() {
             phase < 0.28
               ? lerp(0.1, 0.35, phase / 0.28)
               : phase < 0.58
-              ? lerp(0.35, 1.0, smoothstep(0.28, 0.58, phase))
-              : phase < 0.8
-              ? 1.0
-              : lerp(1.0, 0.1, smoothstep(0.8, 1.0, phase));
+                ? lerp(0.35, 1.0, smoothstep(0.28, 0.58, phase))
+                : phase < 0.8
+                  ? 1.0
+                  : lerp(1.0, 0.1, smoothstep(0.8, 1.0, phase));
           chest.rotation.x += 0.12 + 0.16 * reach;
           chest.rotation.y -= 0.18 * reach;
           head.rotation.z -= 0.12 * reach;
@@ -734,11 +726,7 @@ export function createBirthdayController() {
         // Dual alternating bites with realistic chewing bob and mutual smiles
         const phase = ((t + (isHer ? 1.3 : 0)) % 2.6) / 2.6;
         const bringUp =
-          phase < 0.35
-            ? smoothstep(0, 0.35, phase)
-            : phase < 0.56
-            ? 1
-            : 1 - smoothstep(0.56, 0.78, phase);
+          phase < 0.35 ? smoothstep(0, 0.35, phase) : phase < 0.56 ? 1 : 1 - smoothstep(0.56, 0.78, phase);
         const chew = phase >= 0.52 ? Math.sin((phase - 0.52) * 38) : 0;
         hips.position.y += 0.018 * bounce;
         chest.rotation.x += 0.06 + 0.08 * bringUp;
@@ -792,8 +780,7 @@ export function createBirthdayController() {
       if (act === 'twirl') {
         // Celebratory birthday spin! Aryan holds arm up arching, MyLove spins 360° smoothly
         if (isHer) {
-          const spin = (t * 2.2) % TAU;
-          if (root) root.rotation.y = Math.PI + spin;
+          // The director owns the root turn and the shared hand target.
           hips.position.y += 0.032 * Math.abs(Math.sin(t * 4.4));
           chest.rotation.z += 0.11 * Math.sin(t * 2.2);
           head.rotation.z += 0.16 * Math.cos(t * 2.2);
@@ -855,17 +842,8 @@ export function createBirthdayController() {
  * including fairy light bunting, animated cake knife, gift box with opening lid,
  * slice cutouts, balloons, and 3D particle system.
  */
-export function buildBirthdayCorner(
-  helpers,
-  roomRoot,
-  state,
-  pushTick,
-  addAction,
-  addBlock,
-  ctrl
-) {
-  const { ut, Q, Qt, wt, Kt, Ye, MeshBasicMaterial, Je, Mesh, PlaneGeometry, CanvasTexture } =
-    helpers;
+export function buildBirthdayCorner(helpers, roomRoot, state, pushTick, addAction, addBlock, ctrl) {
+  const { ut, Q, Qt, wt, Kt, Ye, MeshBasicMaterial, Je, Mesh, PlaneGeometry, CanvasTexture } = helpers;
 
   const tx = 2.95;
   const tz = -2.05;
@@ -884,7 +862,16 @@ export function buildBirthdayCorner(
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU + 0.25;
     const r = 0.56 + (i % 3) * 0.14;
-    const p = Kt(root, Math.cos(a) * r, 0.896, Math.sin(a) * r, 0.036, 0.01, 0.024, i % 2 ? 0xe58e9e : 0xf4b6c4);
+    const p = Kt(
+      root,
+      Math.cos(a) * r,
+      0.896,
+      Math.sin(a) * r,
+      0.036,
+      0.01,
+      0.024,
+      i % 2 ? 0xe58e9e : 0xf4b6c4,
+    );
     p.rotation.y = a + i;
   }
 
@@ -895,6 +882,7 @@ export function buildBirthdayCorner(
 
   // ----- Two-Tier Blush & Vanilla Buttercream Cake -----
   const cake = ut(root, 0, 1.005, 0);
+  cake.scale.setScalar(0.86);
   // Lower tier (blush pink)
   wt(cake, 0, 0.11, 0, 0.38, 0.22, 0xf2c2c8, 0.38);
   // Lower pearl piping
@@ -913,16 +901,7 @@ export function buildBirthdayCorner(
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU;
     const h = 0.052 + (i % 3) * 0.024;
-    Kt(
-      cake,
-      Math.cos(a) * 0.264,
-      0.375 - h * 0.38,
-      Math.sin(a) * 0.264,
-      0.026,
-      h,
-      0.026,
-      0xe896a4
-    );
+    Kt(cake, Math.cos(a) * 0.264, 0.375 - h * 0.38, Math.sin(a) * 0.264, 0.026, h, 0.026, 0xe896a4);
   }
   // Cream rosettes + fresh strawberries
   for (let i = 0; i < 6; i++) {
@@ -940,6 +919,7 @@ export function buildBirthdayCorner(
 
   // ----- Sculpted Golden "19" Candles -----
   const candles = ut(cake, 0, 0.415, 0);
+  candles.scale.setScalar(0.78);
   // Digit "1"
   Q(candles, -0.068, 0.11, 0, 0.028, 0.2, 0.024, 0xf2c96c);
   Q(candles, -0.092, 0.175, 0, 0.032, 0.024, 0.024, 0xf2c96c);
@@ -980,17 +960,17 @@ export function buildBirthdayCorner(
   }
 
   // ----- Animated 3D Silver Cake Knife -----
-  const knifeGroup = ut(root, -0.58, 0.905, 0.42);
+  const knifeGroup = ut(root, -0.27, 0.919, -0.61);
+  ctrl.stage = { table: root, knife: knifeGroup };
   knifeGroup.rotation.y = 0.45;
   Q(knifeGroup, 0.12, 0, 0, 0.34, 0.012, 0.04, 0xd8dfe4);
   Q(knifeGroup, -0.09, 0.004, 0, 0.14, 0.024, 0.034, 0x6e4736);
-  const knifeBasePos = { x: -0.58, y: 0.905, z: 0.42, rx: 0, ry: 0.45, rz: 0 };
 
   // ----- Two Porcelain Dessert Plates with Frosted Cake Slices -----
   const sliceGroups = [];
   for (const [px, pz] of [
-    [-0.58, -0.34],
-    [0.58, 0.34],
+    [-0.55, -0.64],
+    [0.55, -0.64],
   ]) {
     const p = ut(root, px, 0.9, pz);
     wt(p, 0, 0.012, 0, 0.18, 0.022, 0xfffaf4, 0.18);
@@ -1004,7 +984,7 @@ export function buildBirthdayCorner(
   }
 
   // ----- Interactive Ribbon-Wrapped Gift Box with Hinged Lid & Heart Pendant -----
-  const giftRoot = ut(root, 0.62, 0.9, -0.36);
+  const giftRoot = ut(root, -0.73, 0.9, -0.21);
   giftRoot.rotation.y = -0.35;
   // Base box
   Qt(giftRoot, 0, 0.12, 0, 0.28, 0.24, 0.28, 0xf2b5c3, 0.015);
@@ -1092,7 +1072,7 @@ export function buildBirthdayCorner(
         0.045 + Math.random() * 0.03,
         0.012,
         0.065 + Math.random() * 0.03,
-        col
+        col,
       );
       const ang = Math.random() * TAU;
       const spd = 0.8 + Math.random() * 1.9;
@@ -1128,18 +1108,27 @@ export function buildBirthdayCorner(
   };
 
   const spawnBreathPuff = () => {
-    const puff = Kt(particleGroup, -0.35, 1.56, 0.72, 0.045, 0.045, 0.045, new MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.35,
-      depthWrite: false,
-    }));
+    const puff = Kt(
+      particleGroup,
+      -0.08,
+      1.42,
+      -0.58,
+      0.045,
+      0.045,
+      0.045,
+      new MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+      }),
+    );
     particles.push({
       type: 'breath',
       mesh: puff,
-      vx: 0.42 + Math.random() * 0.14,
-      vy: 0.06 + (Math.random() - 0.5) * 0.08,
-      vz: -0.92 + (Math.random() - 0.5) * 0.16,
+      vx: 0.08 + Math.random() * 0.12,
+      vy: 0.31 + (Math.random() - 0.5) * 0.08,
+      vz: 0.92 + (Math.random() - 0.5) * 0.16,
       life: 0,
       maxLife: 0.95,
     });
@@ -1154,7 +1143,7 @@ export function buildBirthdayCorner(
   let emitAccum = 0;
 
   pushTick((dt, t) => {
-    ctrl.step(dt, state);
+    if (!window.__OUR_HOUSE_BIRTHDAY__?.isOpen()) ctrl.step(dt, state);
     emitAccum += dt;
 
     // Sync candle flames & soft blow fade-out
@@ -1167,9 +1156,7 @@ export function buildBirthdayCorner(
       f.gl.visible = show;
       if (show) {
         const blowLean =
-          ctrl.activeAction === 'blow' && ctrl.actionTime > 1.05 && ctrl.actionTime < 2.35
-            ? 0.48
-            : 0;
+          ctrl.activeAction === 'blow' && ctrl.actionTime > 1.05 && ctrl.actionTime < 2.35 ? 0.48 : 0;
         const flick = 1 + Math.sin(t * 16 + i * 2.1) * 0.14 + Math.cos(t * 25) * 0.07;
         f.flOut.scale.set(0.028 * glowLvl, 0.064 * flick * glowLvl, 0.028 * glowLvl);
         f.flOut.rotation.z = blowLean;
@@ -1185,11 +1172,7 @@ export function buildBirthdayCorner(
         s.sm.visible = smokeTimer < 3.8;
         if (s.sm.visible) {
           const p = (smokeTimer * 0.6 + s.phase) % 1;
-          s.sm.position.set(
-            s.baseX + Math.sin(t * 3.2 + s.phase * 6) * 0.045,
-            0.27 + p * 0.56,
-            0
-          );
+          s.sm.position.set(s.baseX + Math.sin(t * 3.2 + s.phase * 6) * 0.045, 0.27 + p * 0.56, 0);
           const sc = 0.032 + p * 0.06;
           s.sm.scale.set(sc, sc, sc);
         }
@@ -1200,35 +1183,26 @@ export function buildBirthdayCorner(
     }
 
     // Cake slice & cutout visibility + scale proportional to remaining bites
+    candles.visible = !ctrl.cakeCut && ctrl.activeAction !== 'cut';
     cutoutWedge.visible = ctrl.cakeCut;
-    const biteScale = 0.45 + 0.55 * (ctrl.sliceBitesLeft / 4);
+    const biteScale = Math.pow(ctrl.sliceBitesLeft / 4, 0.48);
     for (const sl of sliceGroups) {
-      sl.visible = ctrl.cakeCut;
+      sl.visible = ctrl.cakeCut && ctrl.sliceBitesLeft > 0;
       if (ctrl.cakeCut) sl.scale.set(biteScale, biteScale, biteScale);
     }
 
-    // Animated 3D cake knife sliding through the cake during `cut`
-    if (ctrl.activeAction === 'cut' && ctrl.actionTime < 2.55) {
-      const k = ctrl.actionTime;
-      if (k < 0.85) {
-        const p = easeInOutCubic(smoothstep(0, 0.85, k));
-        knifeGroup.position.set(lerp(knifeBasePos.x, 0.02, p), lerp(knifeBasePos.y, 1.56, p), lerp(knifeBasePos.z, 0.28, p));
-        knifeGroup.rotation.set(lerp(0, -0.32, p), lerp(0.45, 0, p), lerp(0, -0.18, p));
-      } else if (k < 2.25) {
-        const p = easeInOutCubic(smoothstep(0.85, 2.25, k));
-        knifeGroup.position.set(0.02, lerp(1.56, 1.06, p), lerp(0.28, 0.34, p));
-        knifeGroup.rotation.set(-0.32 + p * 0.14, 0, -0.12);
-      } else {
-        const p = smoothstep(2.25, 2.55, k);
-        knifeGroup.position.set(lerp(0.02, knifeBasePos.x, p), lerp(1.06, knifeBasePos.y, p), lerp(0.34, knifeBasePos.z, p));
-        knifeGroup.rotation.set(lerp(-0.18, 0, p), lerp(0, 0.45, p), 0);
-      }
-    } else {
-      knifeGroup.position.set(knifeBasePos.x, knifeBasePos.y, knifeBasePos.z);
-      knifeGroup.rotation.set(0, 0.45, 0);
-    }
+    // The handle stays on the near edge for both hands. The blade extends
+    // into the cake along +Z and returns to the tray after the cut.
+    const k = ctrl.activeAction === 'cut' ? ctrl.actionTime : 0;
+    const lift = smoothstep(0.34, 0.95, k) - smoothstep(2.45, 3, k);
+    const lower = smoothstep(1.02, 2.19, k) - smoothstep(2.22, 2.53, k);
+    knifeGroup.position.set(
+      lerp(-0.27, 0, lift),
+      0.919 + 0.57 * lift - 0.423 * lower,
+      lerp(-0.61, -0.43, lift),
+    );
+    knifeGroup.rotation.set(0, lerp(0.12, -Math.PI / 2, lift), -0.08 * lift);
 
-    // Animated gift box lid & floating spinning heart charm
     giftLidPivot.rotation.x = -easeOutBack(ctrl.giftProgress) * 1.48;
     giftCharm.visible = ctrl.giftProgress > 0.22;
     if (giftCharm.visible) {
@@ -1264,12 +1238,12 @@ export function buildBirthdayCorner(
           'sparkle',
           -0.38 + Math.cos(a) * 0.42,
           1.1 + Math.random() * 0.65,
-          0.95 + Math.sin(a) * 0.42,
+          -0.78 + Math.sin(a) * 0.3,
           Math.cos(a) * 0.15,
           0.55 + Math.random() * 0.35,
           Math.sin(a) * 0.15,
           0.13 + Math.random() * 0.06,
-          1.8
+          1.8,
         );
       }
       if (ctrl.heartTimer > 0) {
@@ -1277,12 +1251,12 @@ export function buildBirthdayCorner(
           'heart',
           (Math.random() - 0.5) * 0.72,
           1.35 + Math.random() * 0.25,
-          0.85 + (Math.random() - 0.5) * 0.35,
+          -0.62 + (Math.random() - 0.5) * 0.35,
           (Math.random() - 0.5) * 0.24,
           0.62 + Math.random() * 0.28,
           (Math.random() - 0.5) * 0.2,
           0.16 + Math.random() * 0.05,
-          2.0
+          2.0,
         );
       }
       if (ctrl.noteTimer > 0) {
@@ -1290,12 +1264,12 @@ export function buildBirthdayCorner(
           'note',
           (Math.random() - 0.5) * 1.15,
           1.55 + Math.random() * 0.3,
-          0.75 + (Math.random() - 0.5) * 0.5,
+          -0.75 + (Math.random() - 0.5) * 0.5,
           (Math.random() - 0.5) * 0.3,
           0.72 + Math.random() * 0.24,
           (Math.random() - 0.5) * 0.2,
           0.18 + Math.random() * 0.05,
-          2.1
+          2.1,
         );
       }
       if (ctrl.activeAction === 'blow' && ctrl.actionTime > 1.05 && ctrl.actionTime < 2.25) {
@@ -1309,6 +1283,11 @@ export function buildBirthdayCorner(
       p.life += dt;
       if (p.life >= p.maxLife) {
         particleGroup.remove(p.mesh);
+        // Box/sphere geometry and colour materials belong to the room cache.
+        if (p.mat) {
+          p.mat.dispose();
+          p.mesh.geometry.dispose();
+        } else if (p.type === 'breath') p.mesh.material.dispose();
         particles.splice(i, 1);
         continue;
       }
@@ -1344,9 +1323,14 @@ export function buildBirthdayCorner(
 
   addBlock(tx, tz, 1.42, 1.42);
 
-  addAction('birthday', () => 'Celebrate 19th birthday', root, () => {
-    window.__OUR_HOUSE_BIRTHDAY__?.open();
-  });
+  addAction(
+    'birthday',
+    () => 'Celebrate 19th birthday',
+    root,
+    () => {
+      window.__OUR_HOUSE_BIRTHDAY__?.open();
+    },
+  );
 
   return { root, tx, tz };
 }
@@ -1381,106 +1365,112 @@ export function spawnConfetti(count = 56) {
 /**
  * Floating 19th Birthday Party Bar with live phase subtitle and mini-game stats.
  */
+// Keep buttons mounted while captions advance. This preserves keyboard focus
+// and scroll position when running the whole sequence on a narrow screen.
+export const chapters = [
+  ['crown', 'Tiara', 3.2],
+  ['song', 'Song', 9.7],
+  ['wish', 'Wish', 3.6],
+  ['blow', 'Blow', 4.7],
+  ['cut', 'Cut cake', 3.7],
+  ['feed', 'Feed her', 3.2],
+  ['eat', 'Eat', 6.3],
+  ['gift', 'Gift box', 3.8],
+  ['twirl', 'Twirl', 3.9],
+  ['hugkiss', 'Hug & kiss', 5.2],
+  ['relight', 'Relight', 1.5],
+];
+
 export function createBirthdayBar({ onAction, onClose }) {
-  let bar = document.getElementById('bday-bar');
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'bday-bar';
-    bar.hidden = true;
-    bar.setAttribute('aria-label', '19th Birthday celebration');
-    document.body.appendChild(bar);
+  const bar = document.createElement('section');
+  bar.id = 'bday-bar';
+  bar.hidden = true;
+  bar.setAttribute('aria-label', 'Birthday celebration');
+  bar.innerHTML = `
+    <div class="bday-meta">
+      <span class="bday-title">Happy 19th</span>
+      <span class="bday-phase" role="status"></span>
+      <button type="button" class="sequence">Play all</button>
+      <button type="button" class="finish">Done</button>
+    </div>
+    <div class="chapter-track"><i></i></div>
+    <div class="bday-buttons"></div>
+    <span class="bday-stats"></span>`;
+  document.body.appendChild(bar);
+  const select = (name) => bar.querySelector('.' + name);
+  const sequence = select('sequence');
+  const progress = bar.querySelector('.chapter-track i');
+  const stats = select('bday-stats');
+  const phase = select('bday-phase');
+  let active = -1;
+  let auto = false;
+  let crown = false;
+  function refresh() {
+    sequence.textContent = auto ? 'Stop auto' : 'Play all';
+    sequence.setAttribute('aria-pressed', String(auto));
+    buttons.forEach((b, i) => {
+      b.classList.toggle('active', i === active);
+      b.classList.toggle('earned', i === 0 && crown);
+      b.setAttribute('aria-pressed', String(i === active));
+    });
   }
-
-  const actions = [
-    { id: 'crown', label: 'Tiara' },
-    { id: 'song', label: 'Song' },
-    { id: 'wish', label: 'Wish' },
-    { id: 'blow', label: 'Blow' },
-    { id: 'cut', label: 'Cut cake' },
-    { id: 'feed', label: 'Feed her' },
-    { id: 'eat', label: 'Eat' },
-    { id: 'gift', label: 'Gift box' },
-    { id: 'twirl', label: 'Twirl' },
-    { id: 'hugkiss', label: 'Hug & kiss' },
-    { id: 'relight', label: 'Relight' },
-  ];
-
-  let activeId = '';
-  let phaseText = 'Happy 19th Birthday';
-  let stats = { bites: 0, wishes: 0, hearts: 0, crownOn: false };
-
-  function render(visible) {
-    if (!visible) {
-      bar.hidden = true;
-      activeId = '';
-      return;
-    }
-    bar.replaceChildren();
-
-    const metaRow = document.createElement('div');
-    metaRow.className = 'bday-meta';
-
-    const title = document.createElement('span');
-    title.className = 'cb-title bday-title';
-    title.textContent = 'Happy 19th';
-    metaRow.appendChild(title);
-
-    const status = document.createElement('span');
-    status.className = 'bday-phase';
-    status.textContent = phaseText;
-    metaRow.appendChild(status);
-
-    const counter = document.createElement('span');
-    counter.className = 'bday-stats';
-    counter.textContent = `Bites: ${stats.bites}  |  Wishes: ${stats.wishes}  |  Hearts: ${stats.hearts}`;
-    metaRow.appendChild(counter);
-
-    bar.appendChild(metaRow);
-
-    const btnRow = document.createElement('div');
-    btnRow.className = 'bday-buttons';
-
-    for (const a of actions) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const isSelected = activeId === a.id || (a.id === 'crown' && stats.crownOn);
-      btn.className = 'cb-btn' + (isSelected ? ' active' : '');
-      btn.textContent = a.label;
-      btn.onclick = () => {
-        activeId = a.id;
-        onAction?.(a.id);
-        render(true);
-      };
-      btnRow.appendChild(btn);
-    }
-
-    const done = document.createElement('button');
-    done.type = 'button';
-    done.className = 'cb-btn cb-exit';
-    done.textContent = 'Done';
-    done.onclick = () => {
-      render(false);
-      onClose?.();
-    };
-    btnRow.appendChild(done);
-    bar.appendChild(btnRow);
-    bar.hidden = false;
+  function play(index, continuous) {
+    active = index;
+    auto = continuous;
+    progress.style.transform = 'scaleX(0)';
+    onAction(chapters[index][0]);
+    refresh();
   }
-
+  const buttons = chapters.map(([id, name], index) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cb-btn';
+    b.dataset.action = id;
+    b.textContent = name;
+    b.onclick = () => play(index, false);
+    select('bday-buttons').appendChild(b);
+    return b;
+  });
+  select('finish').onclick = onClose;
+  sequence.onclick = () => {
+    if (auto) {
+      auto = false;
+      refresh();
+    } else play(0, true);
+  };
   return {
-    show: () => render(true),
-    hide: () => render(false),
-    isOpen: () => !bar.hidden,
-    setPhase: (text) => {
-      phaseText = text;
-      const el = bar.querySelector('.bday-phase');
-      if (el) el.textContent = text;
+    show() {
+      bar.hidden = false;
+      progress.style.transform = 'scaleX(0)';
+      refresh();
     },
-    setStats: (next) => {
-      stats = next;
-      const el = bar.querySelector('.bday-stats');
-      if (el) {
-        el.textContent = `Bites: ${stats.bites}  |  Wishes: ${stats.wishes}  |  Hearts: ${stats.hearts}`;
+    hide() {
+      bar.hidden = true;
+      active = -1;
+      auto = false;
+    },
+    isOpen: () => !bar.hidden,
+    setPhase(text) {
+      phase.textContent = text;
+    },
+    setStats(next) {
+      stats.textContent = [
+        next.bites + ' ' + (next.bites === 1 ? 'bite' : 'bites'),
+        next.wishes + ' ' + (next.wishes === 1 ? 'wish' : 'wishes'),
+        next.hearts + ' ' + (next.hearts === 1 ? 'heart' : 'hearts'),
+      ].join('   ·   ');
+      crown = next.crownOn;
+    },
+    advance(time) {
+      if (active < 0 || bar.hidden) return;
+      const fraction = Math.min(1, time / chapters[active][2]);
+      progress.style.transform = 'scaleX(' + fraction + ')';
+      if (fraction < 1 || !auto) return;
+      if (active < chapters.length - 2) play(active + 1, true);
+      else {
+        auto = false;
+        phase.textContent = 'Happy birthday, my love ♡';
+        refresh();
       }
     },
   };
