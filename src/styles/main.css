@@ -382,3 +382,40 @@ body.celebrating #bday-bar {
  #carry strong{width:100%;text-align:center}
 }
 @media(min-width:721px){.pair-sets button{padding:7px;font-size:12px}.fitting .pair-sets{gap:4px}}
+
+/* Fridge records */
+#panel.bts-panel{width:min(780px,95vw);background:radial-gradient(ellipse at 22% 26%,#603935,transparent 55%),#23161f;border-color:#b37852;padding:26px}
+.bts-deck{display:grid;grid-template-columns:46% 1fr;gap:22px;margin-top:16px;align-items:start}
+.deck-side{text-align:center;min-width:0}
+.magnet-case{position:relative;width:min(228px,90%);margin:8px auto 18px;background:#ffdfaa;color:#422133;border:3px solid #ffca78;border-radius:9px;padding:8px 19px 4px;box-shadow:-6px 5px #ab663b,0 0 32px #ff9f4355,inset 0 0 16px #ffab44}
+.magnet-case b{font-size:10px;display:block;margin-bottom:7px}
+.album-art{position:relative;aspect-ratio:1}
+.album-art canvas{width:100%;display:block}
+.album-art canvas+canvas{position:absolute;left:14%;top:14%;width:72%;border-radius:50%;box-shadow:-5px 6px 10px #190e21a8;animation:record-spin 5s linear infinite paused}
+.spinning .album-art canvas+canvas{animation-play-state:running}
+@keyframes record-spin{to{transform:rotate(360deg)}}
+.transport{display:flex;justify-content:center;gap:5px}
+.transport button{font:bold 11px Arial;background:transparent;color:#422133;width:42px;height:36px;padding:0}
+.transport .deck-play{font-size:18px}
+.deck-side h3{font:24px Georgia;margin:0 0 4px}
+.deck-side :is(small,time,output){display:block;color:#edc5ae;font-size:12px}
+.deck-side input[type=range]{display:block;width:84%;margin:12px auto 3px;accent-color:#ffa986}
+.deck-side output{margin:10px auto 6px}
+.local-song,#bts-mini{padding:8px 15px;border-radius:24px;color:#ffdaa1;background:#38202a;border:1px solid #b47858;font-size:13px}
+#bts-mini{position:fixed;right:3vw;top:88px;max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
+.rack-title{font:italic 19px Georgia;color:#ffcf93;margin:4px 0 12px}
+.record-list{overflow:auto;max-height:min(436px,60dvh);scrollbar-color:#b57862 transparent;scrollbar-width:thin;padding-right:4px}
+.track-row{display:grid;grid-template-columns:44px 1fr 25px;align-items:center;text-align:left;gap:11px;width:100%;padding:5px 9px;color:#ffe4cb;font-size:14px;background:transparent;border-radius:10px;border:1px solid transparent}
+.track-row canvas{width:44px}
+.track-row span{font-size:11px;color:#d9aa91;text-align:center}
+.track-row:hover{background:#ffffff0d}
+.track-row[aria-pressed=true]{background:#633842;border-color:#bc805e}
+@media(max-width:640px){
+ #panel.bts-panel{padding:18px}
+ .bts-deck{display:block}
+ .magnet-case{width:164px;margin:6px auto 12px;padding:6px 12px 0}
+ .rack-title{margin-top:15px}
+ .record-list{max-height:27dvh}
+ #bts-mini{top:110px}
+}
+.transport button{font-size:20px}.transport .deck-play{font-size:25px}

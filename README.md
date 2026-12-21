@@ -61,3 +61,9 @@ Edit `public/data/gift.json` to update:
 - The map shows the live room, gold doorways, your companion in rose, and dots along your planned walk. Click it to choose a room. Movement takes over from auto-walking.
 
 Run the regression suite with `node --test tests/*.js`. The motion and scoring helpers are independent of the renderer. Birthday hand targets resolve in `choreography.js` after both character poses, and `motion.js` supplies floor and stair gait.
+
+### BTS fridge magnet
+
+In Kitchen & dining, tap the glowing player on the closed fridge, or use Explore → BTS record player. The eight smaller magnets select the first eight tracks. Music keeps playing when you close the panel. Tap the current song to reopen it.
+
+Edit [src/data/bts.json](src/data/bts.json) to change the order or fill in each `src`. For example, put your licensed track at `public/audio/bts/spring-day.mp3` and set its `src` to `"/audio/bts/spring-day.mp3"`. Rebuild after editing the JSON. Files in public are accessible to anyone visiting the site. You can also use a direct HTTPS audio URL or choose a local audio file for this session without uploading it. Auto-advance skips empty paths. No BTS recordings are included.
