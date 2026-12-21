@@ -23,6 +23,7 @@ test('each recipe can be stirred, served, set down and picked up again', (t) => 
   globalThis.document = { createElement: () => canvas };
   t.after(() => delete globalThis.document);
   let taken;
+  let hugging = false;
   const meals = kitchenMeals(shape(), {
     ut: shape,
     Q: shape,
@@ -33,7 +34,10 @@ test('each recipe can be stirred, served, set down and picked up again', (t) => 
     bn: shape,
     ball: shape,
     action() {},
-    focus() {},
+    focus(key) {
+      hugging = key === 'embrace';
+      show();
+    },
     pantry: {
       take(slot) {
         taken = slot;
@@ -45,16 +49,22 @@ test('each recipe can be stirred, served, set down and picked up again', (t) => 
   });
   const actions = new Map();
   const show = () =>
-    meals.show({ replaceChildren: () => actions.clear(), append() {} }, (label, fn) =>
-      actions.set(label, fn),
+    meals.show(
+      { replaceChildren: () => actions.clear(), append() {} },
+      (label, fn) => actions.set(label, fn),
+      hugging,
     );
   for (const name of recipes) {
     show();
     actions.get(name)();
+    actions.get('Back hug')();
+    assert.ok(hugging);
     for (let i = 0; i < 3; i++) {
       assert.ok(!actions.has('Serve'));
       actions.get('Stir')();
       meals.tick(0.1, i);
+      if (i === 0) actions.get('Let go')();
+      assert.ok(!hugging);
     }
     actions.get('Serve')();
     assert.equal(taken.name, name);

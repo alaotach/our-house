@@ -125,7 +125,7 @@ export function kitchenMeals(O, { ut, Q, Qt, ne, vn, Et, bn, ball, action, focus
     phase = 0;
   const open = () => focus('cook');
   action('cook', 'Cook together', [rack, pot, ...dishes.map((d) => d.slot.stock)], open);
-  function show(node, button) {
+  function show(node, button, hugging = false) {
     node.replaceChildren();
     if (current < 0) {
       node.append('Our kitchen');
@@ -146,7 +146,7 @@ export function kitchenMeals(O, { ut, Q, Qt, ne, vn, Et, bn, ball, action, focus
           dishes[i].food.visible = true;
           if (i === 0) packets[2].visible = false;
           chime([62, 66]);
-          show(node, button);
+          show(node, button, hugging);
         }),
       );
     } else {
@@ -156,7 +156,7 @@ export function kitchenMeals(O, { ut, Q, Qt, ne, vn, Et, bn, ball, action, focus
           stirs++;
           spin += Math.PI * 2;
           chime([60 + stirs * 2]);
-          show(node, button);
+          show(node, button, hugging);
         });
       else
         button('Serve', () => {
@@ -169,11 +169,12 @@ export function kitchenMeals(O, { ut, Q, Qt, ne, vn, Et, bn, ball, action, focus
           chime([64, 69, 76]);
           pantry.take(slot);
         });
+      button(hugging ? 'Let go' : 'Back hug', () => focus(hugging ? 'cook' : 'embrace'));
       button('Start over', () => {
         dishes[current].food.visible = false;
         current = -1;
         packets[2].visible = true;
-        show(node, button);
+        focus('cook');
       });
     }
   }
@@ -191,5 +192,5 @@ export function kitchenMeals(O, { ut, Q, Qt, ne, vn, Et, bn, ball, action, focus
     });
   }
   tick(0, 0);
-  return { show, tick };
+  return { show, tick, spoon };
 }

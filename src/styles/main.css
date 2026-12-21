@@ -442,3 +442,14 @@ body.celebrating #bday-bar {
  #carry strong{width:auto}
  body:has(#carry:not([hidden])) #bts-mini{bottom:80px}
 }
+
+.closeup :is(#minimap,#couple-bar,#bts-mini,#tag){display:none!important}
+#detailText button[aria-pressed=true]{background:#963e54;color:#fff2d8;box-shadow:inset 0 0 0 1px #ffb796}
+#detailText:has([aria-pressed]){flex-wrap:wrap;justify-content:center;gap:7px}
+@media(max-width:715px){
+ #detail:has([aria-pressed]){flex-wrap:wrap;justify-content:center;padding:8px;bottom:max(12px,env(safe-area-inset-bottom))}
+ #detail:has([aria-pressed]) button{padding:8px 12px}
+}
+@media(min-width:716px) and (max-width:900px){
+ #detail:has([aria-pressed]) button{padding:8px 10px;font-size:14px}
+}
