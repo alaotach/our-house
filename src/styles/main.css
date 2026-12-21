@@ -349,3 +349,36 @@ body.celebrating #bday-bar {
   #duet {bottom:max(20px,env(safe-area-inset-bottom))}
   .dancing #actions {display:none}
 }
+#panel.wardrobe{width:min(880px,96vw);padding:24px;max-height:94dvh}
+.fitting{display:grid;grid-template-columns:1fr 1.05fr;gap:20px;margin-top:15px}
+.fit-preview{width:100%;display:block;border-radius:18px;touch-action:none;cursor:grab;background:#39262f}
+.fitting :is(.spin,.pair-sets,.people,.garments,.extras,.saved,.tints),.fit-bottom{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.spin,.pair-sets{justify-content:center}
+.fitting button,.fit-bottom button,.stock-list button,#carry button{padding:8px 11px;background:#ffffff0b;border:1px solid #eed4aa42;border-radius:12px;font-size:13px;color:#ffeacd}
+.fitting button:hover,.fit-bottom button:hover,.stock-list button:hover,#carry button:hover{background:#f6bd582e}
+.fitting button[aria-pressed=true],.fit-bottom .wear{background:#ffce91;color:#30151a;border-color:#ffc983}
+.fitting .garments{display:grid;grid-template-columns:1fr 1fr}
+.garments button{justify-content:flex-start;padding:4px 7px;text-align:left;min-height:46px}
+.garments img{width:32px;height:39px;object-fit:cover;border-radius:7px}
+.people button{flex:1}
+.options h4{margin:14px 0 4px;font:italic 18px Georgia;color:#ffc793}
+.tints button{width:30px;height:30px;border-radius:50%}
+.tints button[aria-pressed=true]{outline:2px solid #ffdc9e;outline-offset:2px}
+.fit-bottom{justify-content:flex-end;position:sticky;bottom:0;background:#201316;padding:10px;border-radius:14px}
+.fit-bottom .restore{margin-right:auto}
+.stock-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:12px 0}
+.stock-list button:disabled{opacity:.35}
+#carry{position:fixed;z-index:4;bottom:108px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:9px 14px;background:#25141bef;border:1px solid #edb07570;border-radius:18px;color:#ffd494;font-size:14px;white-space:nowrap}
+#carry strong{margin-right:5px}
+@media(max-width:720px){
+ #panel.wardrobe{padding:14px}
+ .fitting{display:block}
+ .fit-preview{width:min(100%,32vh);margin:auto}
+ .model-pane{position:sticky;top:-14px;background:#261719;z-index:1;padding:6px}
+ .pair-sets{gap:3px}
+ .pair-sets button{padding:5px;font-size:11px}
+ .fit-bottom{z-index:2;bottom:-14px}
+ #carry{bottom:auto;top:74px;flex-wrap:wrap;justify-content:center;width:fit-content;max-width:95vw}
+ #carry strong{width:100%;text-align:center}
+}
+@media(min-width:721px){.pair-sets button{padding:7px;font-size:12px}.fitting .pair-sets{gap:4px}}

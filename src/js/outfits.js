@@ -347,6 +347,7 @@ export function applyOutfit(ctx, isHer, outfitId, slots) {
 
   // Helper to build standard trouser/leg sleeves + shoes
   function dressLegs(pantsColor, shoeColor, soleColor = 2169627, laceColor = 13879989, isSkirt = false) {
+    shoeColor = slots?.shoe ?? shoeColor;
     const legCol = isSkirt ? skin : pantsColor;
     for (const { s, hipSlot, kneeSlot, footSlot } of limbs) {
       Pe(hipSlot, legCol, [[-0.454, 0.059, 0.061], [-0.399, 0.067, 0.072], [-0.232, 0.077, 0.089], [-0.101, 0.086, 0.102], [0, 0.086, 0.104], [0.045, 0.063, 0.063]]);
