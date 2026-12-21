@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { elevation } from '../src/js/valley.js';
 
 test('the porch doors, couple spawn and garden bench are on level ground', () => {
+  for (const x of [1.42, 8.38]) assert.equal(elevation(x, 11.85), 0.47);
   for (const [x, z] of [
-    [-3.48, -6],
-    [4.45, -6],
     [-0.46, 1.08],
     [-2.986, -1.881],
   ]) {

@@ -92,7 +92,7 @@ export function createMinimap({ onSelectRoom }) {
       0.26,
     );
     if (garden) {
-      labels.push([4.9, 12, 'Cabin'], [-2.98, -1.9, 'Bench']);
+      labels.push([4.9, 14.7, 'Home'], [-3.1, 7.2, 'Horses'], [-2.98, -1.9, 'Bench']);
       for (let z = -5; z < 17; z += 0.24)
         disc(x + 1.8 * Math.sin(0.43*z) - 0.31*z + 0.45, z, 0.52, '#d3be94');
     }

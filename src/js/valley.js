@@ -1,3 +1,4 @@
+import { addHorses } from './pasture.js';
 // Heights are shared by the terrain, planting, walking rigs and camera.
 const { sin, cos, PI, abs, hypot, exp } = Math,
   tau = PI * 2;
@@ -15,7 +16,7 @@ export function elevation(x, z) {
         0.032 * z +
         0.12 * sin(x * 0.7 + z * 0.25)) +
     smooth((hypot(x, z) - 16) / 20) * (2.6 + 1.5 * cos(x * 0.23 + z * 0.1));
-  return 0.47 + (raw - 0.47) * smooth((hypot(x - 4.9, z - 12) - 3.15) / 2.7);
+  return 0.47 + (raw - 0.47) * smooth(Math.max(abs(x - 4.9) - 6, abs(z - 14.7) - 4) / 2.7);
 }
 export function buildValley({
   root,
@@ -30,6 +31,9 @@ export function buildValley({
   Mesh,
   Mat,
   Color,
+  ball,
+  lit,
+  notify,
   hemi,
   bulb,
   glow,
@@ -221,9 +225,9 @@ export function buildValley({
   for (const [x, z, h] of [
     [-9, 9, 8],
     [-10, 12, 10],
-    [9, 11, 8],
-    [8, 14, 11],
-    [6, 16, 9],
+    [11.5, 10, 8],
+    [12, 14, 11],
+    [6, 20, 9],
     [-6, 17, 7],
     [-4, 19, 5],
   ]) {
@@ -246,8 +250,14 @@ export function buildValley({
   }
   // A worn path, broad areas of shade and a variety of meadow grasses.
   const path = (z) => 1.8 * sin(0.43 * z) - 0.31 * z + 0.45;
-  const trail = (x, z) =>
+  const original = (x, z) =>
     smooth((z + 5) / 4) * smooth((19 - z) / 8) * smooth(1.24 - abs(x - path(z)) + 0.09 * sin(9 * z));
+  const trail = (x, z) =>
+    Math.max(
+      original(x, z),
+      smooth((z - 1) / 3) * smooth((12.2 - z) * 3) * smooth(1.2 - abs(x - 1.3 - 0.55 * sin(z * 0.5))),
+      smooth(x - 1.2) * smooth(9 - x) * smooth(1.2 - abs(z - 10.2 + 0.48 * sin(0.56 * x))),
+    );
   shadows.push([-3, -1.88, 1.8], [4.9, 12, 4.1]);
   function value(x, z) {
     let shade =
@@ -315,63 +325,65 @@ export function buildValley({
     for (let j = 0; j < 3; j++) bc.push(c.r, c.g, c.b);
   }
   batch(root, blades, null, bc).raycast = () => {};
-  // Return porch and a small timber cabin on the opposite slope.
   root.add(new hemi(0xdaedff, 0x958363, 1.2));
-  function timber(parent, x, y, z, w, h, d, col) {
-    return box(parent, x, y, z, w, h, d, col);
-  }
-  function roof(parent, w, y, d) {
-    for (const sign of [-1, 1]) {
-      const slope = timber(parent, 0, y + 0.51, (sign * d) / 4, w, 0.15, d * 0.55, 0x313b3b);
-      slope.rotation.x = sign * Math.atan2(2, d);
-      for (let j = -1; j <= 1; j += 2)
-        timber(
-          parent,
-          j * (w / 2 - 0.1),
-          y + 0.42,
-          (sign * d) / 4,
-          0.16,
-          0.18,
-          d * 0.55,
-          0x573a2c,
-        ).rotation.x = slope.rotation.x;
-    }
-  }
-  for (let i = 0; i < 26; i++)
-    timber(house, 0, 0.087 + i * 0.164, -0.07, 13, 0.159, 0.18, [0x634334, 0x674632, 0x5c3c2d][i % 3]);
-  timber(house, 0, 2, -0.22, 13, 4.3, 0.27, 0x372724);
-  for (const x of [-6.36, -2.12, 2.8, 6.36]) timber(house, x, 2.07, 0.18, 0.16, 4.17, 0.25, 0x38271e);
-  roof(house, 13.9, 4, 5);
-  strings(house, 0, 3.97, 0.62, 12.9, 25, 0.38);
-  const hut = group(root, 4.9, elevation(4.9, 12) - 0.18, 12);
-  hut.rotation.y = PI - 0.14;
-  block(4.9, 12, 5.3, 4.45);
-  timber(hut, 0, 1.14, 0, 4.8, 3.2, 3.65, 0x3e3028);
-  for (let j = 0; j < 16; j++)
-    timber(hut, 0, 0.1 + j * 0.17, 1.84, 4.85, 0.158, 0.13, [0x614235, 0x533a2c, 0x674c38][j % 3]);
-  roof(hut, 5.6, 2.72, 4.7);
+  const timber = box;
+  const horses = addHorses({ root, group, batch, ball, lit, shadow, block, action, elevation, notify });
+  house.position.set(4.9, 0.47, 12);
+  house.rotation.y = PI;
+  block(4.9, 14.85, 11.42, 5.7, 0.15);
+  const walnut = 0x38231e,
+    cedar = 0x794831,
+    slate = 0x293640;
+  const panel = (...args) => box(house, ...args);
+  panel(0, 3.05, -2.89, 11.4, 6.62, 5.68, walnut);
+  for (let i = 0; i < 36; i++)
+    panel(0, 0.09 + i * 0.18, -0.075, 11.42, 0.175, 0.2, [cedar, 0x815039, 0x71442f][i % 3]);
+  for (const x of [-5.63, -2.12, 2.12, 5.63]) panel(x, 3.22, 0.084, 0.19, 6.5, 0.2, walnut);
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 22; i++)
-      timber(hut, side * 2.41, 1.34, -1.79 + i * 0.17, 0.085, 2.74, 0.155, i % 3 ? 0x4c3529 : 0x584333);
-    for (let j = 0; j < 9; j++)
-      timber(hut, side * 2.4, 2.76 + j * 0.098, 0, 0.12, 0.102, 3.6 - j * 0.4, 0x462e21);
+    panel(side * 5.73, 3.11, -2.84, 0.1, 6.25, 5.65, cedar);
+    for (const y of [1.65, 4.85]) {
+      panel(side * 5.81, y, -2.87, 0.11, 1.72, 1.61, walnut);
+      for (const u of [-1, 1]) panel(side * 5.88, y, -2.87 + u * 0.36, 0.06, 1.49, 0.63, flat(0xffbb60));
+    }
+    for (let j = 0; j < 14; j++)
+      panel(side * 5.67, 6.4 + j * 0.12, -2.84, 0.14, 0.126, 5.68 - j * 0.405, cedar);
+    const tilt = side * 0.544;
+    panel(0, 7.12, -2.84 + side * 1.72, 12.5, 0.19, 4.06, slate).rotation.x = tilt;
+    for (const x of [-6.1, 6.1])
+      panel(x, 7.01, -2.84 + side * 1.72, 0.16, 0.22, 4.1, walnut).rotation.x = tilt;
+    for (let i = 0; i < 28; i++)
+      panel(-6.12 + i * 0.45, 7.22, -2.84 + side * 1.72, 0.033, 0.05, 4.04, 0x141e25).rotation.x = tilt;
   }
-  for (let i = 0; i < 24; i++)
-    timber(hut, -2.76 + i * 0.24, 3.26, 1.175, 0.021, 0.037, 2.56, 0x171e20).rotation.x = 0.403;
-  timber(hut, 0, 2.33, 2.16, 2.05, 0.13, 0.85, 0x452f24).rotation.x = 0.21;
-  for (const x of [-0.48, 1.16]) timber(hut, x, 1.15, 2.43, 0.107, 2.31, 0.107, 0x513826);
-  for (let i = 0; i < 2; i++)
-    timber(hut, 0.33, 0.18 + i * 0.13, 2.52 - i * 0.28, 2.12, 0.21, 0.61, 0x524136);
-  timber(hut, 0.35, 1.66, 2.051, 0.51, 0.48, 0.035, flat(0xffcc74));
-  timber(hut, 1.53, 3.53, -0.56, 0.45, 1.69, 0.47, 0x514540);
-  timber(hut, 0.35, 1.18, 1.96, 0.98, 2.4, 0.15, 0x36231f);
-  for (const x of [-1.32, 1.57]) {
-    timber(hut, x, 1.71, 1.96, 1.04, 1.25, 0.08, 0x241c19);
-    timber(hut, x, 1.71, 2.01, 0.86, 1.06, 0.05, flat(0xffcb70));
-    timber(hut, x, 1.71, 2.05, 0.05, 1.06, 0.06, 0x403020);
-    timber(hut, x, 1.71, 2.05, 0.92, 0.055, 0.06, 0x403020);
-    plane(hut, x, 1.71, 2.13, 2.4, 2.4, glow);
+  panel(-3.84, 7.53, -2.1, 0.74, 2.56, 0.78, 0x654e42);
+  panel(-3.84, 8.83, -2.1, 0.9, 0.16, 0.91, slate);
+  for (const x of [-3.57, 0, 3.57]) {
+    const w = x === 0 ? 2.67 : 1.84;
+    panel(x, 4.86, 0.075, w + 0.26, 2.09, 0.21, walnut);
+    panel(x, 4.86, 0.194, w, 1.89, 0.044, flat(0xffc671));
+    for (const t of [-0.25, 0, 0.25]) panel(x + w * t, 4.86, 0.25, 0.058, 1.92, 0.066, walnut);
+    panel(x, 5.2, 0.25, w, 0.063, 0.065, walnut);
+    panel(x, 3.81, 0.21, w + 0.38, 0.14, 0.36, cedar);
+    plane(house, x, 4.86, 0.31, 3.1, 3.1, glow);
   }
+  // Balcony deck, posts, balusters, lanterns and a covered entrance.
+  panel(0, 3.35, 0.59, 11.96, 0.23, 1.61, walnut);
+  panel(0, 4.31, 1.31, 11.9, 0.119, 0.15, cedar);
+  panel(0, 6.32, 0.25, 12.38, 0.21, 1.23, walnut);
+  for (let j = 0; j <= 40; j++) panel((j - 20) * 0.29, 3.84, 1.31, 0.064, 0.91, 0.07, walnut);
+  for (const s of [-1, 1]) {
+    panel(s * 5.81, 3.87, 0.7, 0.08, 0.94, 0.09, walnut);
+    panel(s * 5.81, 4.31, 0.69, 0.13, 0.12, 1.3, cedar);
+    for (const x of [s * 5.52, s * 1.91]) {
+      panel(x, 2.14, 1.21, 0.18, 4.42, 0.18, walnut);
+      panel(x, 2.41, 1.38, 0.24, 0.46, 0.2, bulb);
+      panel(x, 2.69, 1.38, 0.35, 0.09, 0.32, slate);
+      plane(house, x, 2.4, 1.51, 1.75, 1.75, glow);
+      block(4.9 - x, 10.79, 0.19, 0.19, 0.17);
+    }
+    panel(s * 3.48, 0.02, 0.42, 2.16, 0.12, 0.95, 0x796151);
+  }
+  strings(house, 0, 6.15, 0.68, 11.72, 30, 0.39);
+  strings(house, 0, 3.31, 1.44, 11.6, 28, 0.35);
   const bench = group(root, -2.986, 0, -1.881);
   bench.rotation.y = 0.2;
   shadow(bench, 0, 0, 4, 1.75, 0.63);
@@ -397,7 +409,7 @@ export function buildValley({
   mist.fillStyle = falloff;
   mist.fillRect(0, 0, 256, 256);
   const smoke = Array.from({ length: 7 }, () =>
-    plane(hut, 1.53, 4.2, -0.56, 1, 1, paint(mist.canvas, 0.27)),
+    plane(house, -3.84, 8.86, -2.1, 1, 1, paint(mist.canvas, 0.27)),
   );
   const wisps = [];
   for (let j = 0; j < 28; j++) {
@@ -411,9 +423,10 @@ export function buildValley({
     wisps.push([fog, x]);
   }
   return (time) => {
+    horses(time);
     smoke.forEach((p, j) => {
       const f = (time * 0.12 + j / 7) % 1;
-      p.position.set(1.53 + f * f * 1.45 + 0.08 * sin(8 * f + time), 4.41 + f * 2.16, -0.56);
+      p.position.set(-3.84 + f * f * 1.45 + 0.08 * sin(8 * f + time), 8.86 + f * 2.16, -2.1);
       p.scale.setScalar(0.52 + 1.55 * f);
       p.material.opacity = 0.43 * (1 - f);
     });
