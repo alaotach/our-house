@@ -7,7 +7,7 @@ const names = {
   museum: 'Gallery',
   study: 'Books',
   castle: 'Library',
-  garden: 'Garden',
+  garden: 'Meadow',
   kitchen: 'Kitchen',
   bedroom: 'Bed',
   wc: 'WC',
@@ -76,7 +76,7 @@ export function createMinimap({ onSelectRoom }) {
   }
   function roomShape(id, data, x, labels) {
     if (!data) return;
-    const w = data.w || 8;
+    const w = id === 'garden' ? 11.55 : data.w || 8;
     const h = data.d || 8;
     const garden = id === 'garden';
     const museum = id === 'museum';
@@ -85,12 +85,17 @@ export function createMinimap({ onSelectRoom }) {
       x - w,
       -h,
       w * 2,
-      h * 2 + (museum ? 2 : 0),
+      garden ? 23.5 : h * 2 + (museum ? 2 : 0),
       0.22,
       garden ? '#abbf9e' : tile ? '#c7d9d7' : id === 'gaming' ? '#d5cade' : '#efe4d3',
       '#60524a',
       0.26,
     );
+    if (garden) {
+      labels.push([4.9, 12, 'Cabin'], [-2.98, -1.9, 'Bench']);
+      for (let z = -5; z < 17; z += 0.24)
+        disc(x + 1.8 * Math.sin(0.43*z) - 0.31*z + 0.45, z, 0.52, '#d3be94');
+    }
     for (const [left, right, top, bottom] of data.blocks) {
       const margin = museum ? 0.1 : 0.24;
       const width = Math.max(0.2, right - left - 2 * margin);
@@ -102,7 +107,7 @@ export function createMinimap({ onSelectRoom }) {
         disc(x + cx, cz, 0.49, '#ffd8b2');
       } else {
         const color = garden
-          ? '#638567'
+          ? width > 4 ? '#906747' : '#638567'
           : tile
             ? '#76a5b5'
             : id === 'gaming'
