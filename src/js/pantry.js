@@ -11,7 +11,7 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
   let held = null,
     elapsed = 0,
     eating = false,
-    sharing = false;
+    steamTime = 0;
   const tray = document.createElement('div');
   tray.id = 'carry';
   tray.hidden = true;
@@ -48,11 +48,11 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
     tray.hidden = !held;
     if (!held) return;
     const label = document.createElement('strong');
-    label.textContent = held.name;
+    label.textContent = held.sips ? 'Chai · ' + held.sips + ' left' : held.name;
     tray.append(label);
-    button(tray, held.drink ? 'Drink' : 'Eat', () => consume(false));
+    button(tray, held.sips ? 'Sip' : held.drink ? 'Drink' : 'Eat', () => consume(false));
     button(tray, 'Share', () => consume(true));
-    button(tray, 'Put back', () => release(true));
+    button(tray, held.sips ? 'Set down' : 'Put back', () => release(true));
   }
   function take(slot) {
     if (eating || !slot.available()) return;
@@ -62,19 +62,20 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
     const mesh = slot.stock.clone();
     mesh.userData = {};
     slot.stock.visible = false;
-    held = { ...slot, mesh };
+    held = { ...slot, mesh, slot };
     const arm = hero.rig.limbs.find((l) => l.s === -1);
     arm.elbow.add(mesh);
     mesh.scale.setScalar(0.55);
     mesh.position.set(0, -0.31, 0.02);
     arrange();
     chime([69, 76]);
-    notify('Picked up ' + slot.name.toLowerCase());
+    if (!held.sips) notify('Picked up ' + slot.name.toLowerCase());
   }
   function release(putBack) {
     if (!held) return;
     held.mesh.removeFromParent();
     if (putBack) held.stock.visible = true;
+    else if (held.finish) held.finish();
     else {
       used.add(held.id);
       save('eaten', [...used]);
@@ -85,7 +86,7 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
   }
   function consume(both) {
     if (!held || eating) return;
-    sharing = both;
+
     eating = true;
     elapsed = 0;
     tray.hidden = true;
@@ -93,7 +94,7 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
       held.second = held.mesh.clone();
       partner.rig.limbs.find((l) => l.s === 1).elbow.add(held.second);
       held.second.position.set(0, -0.31, 0.02);
-      say('Half for you, half for me ♡');
+      say(held.sips ? 'One cup for you, one for me ♡' : 'Half for you, half for me ♡');
     }
     chime([64, 71, 76]);
   }
@@ -103,6 +104,7 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
     held.mesh.visible = !busy;
     if (held.second) held.second.visible = !busy;
     if (busy) return;
+    steamTime += dt;
     if (eating) elapsed += dt;
     const lift = Math.sin(Math.min(1, elapsed / 1.65) * Math.PI) ** 2;
     for (const [actor, mesh, sign] of [
@@ -116,12 +118,18 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
       const elbow = reach(actor.rig, sign, point.lerp(mouth, lift));
       mesh.quaternion.copy(elbow.getWorldQuaternion(mesh.quaternion.clone())).invert();
       mesh.rotation.x -= held.drink ? lift * 0.98 : 0;
-      mesh.scale.setScalar(0.55 * Math.max(0, 1 - Math.max(0, elapsed - 0.79) * 1.4));
+      if (held.animate) held.animate(mesh, steamTime);
+      else mesh.scale.setScalar(0.55 * Math.max(0, 1 - Math.max(0, elapsed - 0.79) * 1.4));
       if (lift > 0.85) for (const eye of actor.rig.eyes) eye.scale.y = 0.1;
     }
     if (elapsed >= 1.65) {
       held.second?.removeFromParent();
-      release(false);
+      held.second = null;
+      if (held.sips > 1) {
+        held.slot.sips = --held.sips;
+        eating = false;
+        arrange();
+      } else release(false);
       elapsed = 0;
       chime([76, 81]);
     }
@@ -160,5 +168,5 @@ export function createPantry({ hero, partner, group, notify, say, chime, exit, c
       }
     }
   }
-  return { shelf, update, menu, pick };
+  return { shelf, update, menu, pick, take };
 }

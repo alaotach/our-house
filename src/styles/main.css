@@ -419,3 +419,26 @@ body.celebrating #bday-bar {
  #bts-mini{top:110px}
 }
 .transport button{font-size:20px}.transport .deck-play{font-size:25px}
+
+@media(pointer:coarse),(max-width:715px){
+  #carry{top:calc(68px + env(safe-area-inset-top));bottom:auto;width:max-content;max-width:96vw;flex-wrap:wrap;justify-content:center;padding:5px 8px;gap:5px}
+  #carry strong{font-size:13px}
+  #carry button,.stock-list button,.transport button,#detail button,.local-song{min-height:44px;min-width:44px}
+  #carry button{padding:8px 15px;font-size:15px}
+  .record-list,#panel{touch-action:pan-y;overscroll-behavior:contain}
+  .deck-side input[type=range]{height:30px;touch-action:none}
+  body:has(#carry:not([hidden])) #bts-mini{top:auto;bottom:242px}
+  #joystick{width:108px;height:108px;left:max(12px,env(safe-area-inset-left));bottom:calc(91px + env(safe-area-inset-bottom))}
+  #joystick i{width:47px;height:47px}
+  #actions{bottom:calc(10px + env(safe-area-inset-bottom))}
+  #actions button{min-height:44px}
+  #detailText{flex-wrap:wrap;gap:5px}
+  #detail{gap:5px;max-width:96vw}
+}
+@media(max-height:500px) and (pointer:coarse){
+ #joystick{bottom:12px;width:94px;height:94px}
+ #actions{left:auto;right:10px;transform:none;max-width:calc(100vw - 126px)}
+ #carry{top:60px}
+ #carry strong{width:auto}
+ body:has(#carry:not([hidden])) #bts-mini{bottom:80px}
+}
