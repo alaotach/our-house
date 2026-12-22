@@ -116,6 +116,7 @@ export function addHorses({ root, group, batch, ball, lit, shadow, block, action
       lock.rotation.z = -0.57;
     }
     const head = group(neck, 0.51, 0.655, 0);
+    animal.userData.bridleAnchor = () => head;
     form(head, coat, [
       [-0.15, 0.027, 0, 0.042, 0.07],
       [-0.075, 0.03, 0, 0.175, 0.138],

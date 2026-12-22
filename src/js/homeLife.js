@@ -1,5 +1,4 @@
 import { reach } from './choreography.js';
-import { elevation } from './valley.js';
 const { sin, cos, PI } = Math;
 const pt = (node, x, y, z) => node.localToWorld(node.position.clone().set(x, y, z));
 const letters = {
@@ -47,7 +46,7 @@ const letters = {
   ],
 };
 export const titles = {
-  ride: 'Mountain ride',
+  ride: 'Horse riding',
   balcony: 'Sunrise chai',
   stars: 'Shooting stars',
   feed: 'Counter picnic',
@@ -186,9 +185,7 @@ export function activity(mode, { actors, tools, detail, root, button, notify, ch
   });
   let clock = 0,
     elapsed = 9,
-    side = 0,
-    speed = 1,
-    angle = 0;
+    side = 0;
   const outside = mode === 'stars' || mode === 'balcony',
     night = mode === 'stars';
   let sc;
@@ -203,16 +200,13 @@ export function activity(mode, { actors, tools, detail, root, button, notify, ch
       document.body.classList.toggle('star-night', night);
     }
   }
-  const horses = root.userData.horses;
+
   const add = (name, id) =>
     button(name, () => {
       perform(id);
       send(id);
     });
   function perform(id) {
-    if (id === 'faster') speed = speed === 1 ? 1.8 : 1;
-    if (id === 'pause') speed = speed === 0 ? 1 : 0;
-    if (id === 'view') angle = (angle + 1) % 3;
     if (['sip', 'her', 'him'].includes(id)) {
       elapsed = 0;
       side = id === 'her' ? 1 : 0;
@@ -223,11 +217,6 @@ export function activity(mode, { actors, tools, detail, root, button, notify, ch
       chime([72, 76, 79, 83]);
       notify('Two wishes under the same sky ♡');
     }
-  }
-  if (mode === 'ride') {
-    add('Walk / trot', 'faster');
-    add('Pause / ride', 'pause');
-    add('Camera', 'view');
   }
   if (mode === 'feed') {
     add('Feed her', 'her');
@@ -257,43 +246,9 @@ export function activity(mode, { actors, tools, detail, root, button, notify, ch
     },
     pose(dt, time, d, mobile) {
       elapsed += dt;
-      clock += dt * (mode === 'ride' ? speed : 1);
+      clock += dt;
       const lift = elapsed < 2.4 ? sin((elapsed * PI) / 2.4) ** 2 : 0;
-      if (mode === 'ride') {
-        const path = clock * 0.205;
-        actors.forEach(({ rig, root }, i) => {
-          const animal = horses[i],
-            r = 4.4 + i * 1.65;
-          const x = -2.7 + r * cos(path),
-            z = 5 + r * 0.88 * sin(path),
-            yaw = Math.atan2(-sin(path), 0.88 * cos(path));
-          const y = elevation(x, z);
-          animal.position.set(x, y, z);
-          animal.rotation.y = yaw - PI / 2;
-          root.position.set(x, y + 0.99 + 0.033 * sin(clock * 10 + i), z);
-          root.rotation.set(0, yaw, 0);
-          rig.chest.rotation.x = 0.21 + 0.06 * sin(clock * 5 + i);
-          rig.limbs.forEach((l) => {
-            l.hip.rotation.set(-1.13, 0, l.s * 0.63);
-            l.knee.rotation.x = 1.45;
-            l.foot.rotation.x = -0.23;
-            reach(rig, l.s, pt(rig.chest, l.s * 0.16, 0.11, 0.46));
-          });
-          animal.userData.stride(clock * 5 + i, speed > 0);
-        });
-        const x = (a.root.position.x + b.root.position.x) / 2,
-          z = (a.root.position.z + b.root.position.z) / 2;
-        const yaw = a.root.rotation.y + [PI, 1.5, 0.23][angle];
-        d.eye = [
-          x + 5.6 * sin(yaw),
-          elevation(x, z) + 3.4,
-          Math.min(10.4, z + 5.6 * cos(yaw)),
-          x,
-          elevation(x, z) + 1.63,
-          z,
-        ];
-        d.fov = mobile ? 72 : 45;
-      } else if (outside) {
+      if (outside) {
         actors.forEach((actor, i) => {
           const s = i ? 1 : -1;
           face(actor, 4.9 + s * 0.272, 3.98, 11.37, PI + s * 0.12);
@@ -372,7 +327,7 @@ export function activity(mode, { actors, tools, detail, root, button, notify, ch
       if (sc) {
         sc.props.visible = sc.layer.visible = false;
       }
-      if (mode === 'ride') horses.forEach((h) => h.userData.home());
+
       document.body.classList.remove('star-night');
     },
   };

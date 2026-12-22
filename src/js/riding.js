@@ -1,0 +1,347 @@
+import { elevation } from './valley.js';
+import { reach } from './choreography.js';
+const { sin, cos, PI, abs, hypot, atan2 } = Math;
+const turn = (from, to) => atan2(sin(to - from), cos(to - from));
+const limit = (v, cap = 1) => Math.max(-cap, Math.min(v, cap));
+const speeds = [1.5, 2.85, 4.65];
+const names = ['Walk', 'Trot', 'Gallop'];
+const route = [
+  [-1, 2],
+  [2, 1],
+  [3, 5],
+  [1, 8.8],
+  [-4, 9.4],
+  [-7.2, 7.1],
+  [-8.4, 2],
+  [-6.4, 0.6],
+  [-3, 0.7],
+];
+export function clearTrail(x, z) {
+  return (
+    x >= -10.4 &&
+    x <= 10.4 &&
+    z >= -4.85 &&
+    z <= 10.05 &&
+    !(x > 4.57 && z < 9.59) &&
+    !(x > -5.65 && x < -0.6 && z > -3.36 && z < -0.36) &&
+    hypot(x + 9, z - 9) > 1.75
+  );
+}
+export function advance(p, throttle, steer, speed, dt, obstacle) {
+  p.yaw = turn(0, p.yaw - limit(steer) * dt * (abs(p.v) > 3 ? 1.65 : 2.22));
+  const target = limit(throttle) * (throttle < 0 ? 1.08 : speed);
+  p.v += limit(target - p.v, dt * (abs(target) < abs(p.v) ? 9 : 5));
+  const dx = sin(p.yaw) * p.v * dt,
+    dz = cos(p.yaw) * p.v * dt;
+  const valid = (x, z) =>
+    clearTrail(x, z) &&
+    (!obstacle ||
+      hypot(x - obstacle.x, z - obstacle.z) >= 1.13 ||
+      hypot(x - obstacle.x, z - obstacle.z) > hypot(p.x - obstacle.x, p.z - obstacle.z));
+  const x = p.x,
+    z = p.z;
+  if (valid(p.x + dx, p.z)) p.x += dx;
+  if (valid(p.x, p.z + dz)) p.z += dz;
+  const distance = hypot(p.x - x, p.z - z);
+  if (distance < 0.0001 && dt > 0) p.v = 0;
+  return distance;
+}
+export function decodeRide(id) {
+  if (typeof id !== 'string' || !id.startsWith('r:') || id.length > 90) return;
+  const fields = id.slice(2).split(',');
+  if (fields.some((s) => !s.trim())) return;
+  const values = fields.map(Number);
+  if (values.length !== 4 || !values.every(Number.isFinite)) return;
+  const [x, z, yaw, v] = values;
+  if (clearTrail(x, z) && abs(yaw) <= 3.15 && abs(v) < 5) return { x, z, yaw, v };
+}
+function saddle(animal, { ut, Qt, bn, ball, Q }) {
+  if (animal.userData.tack) return animal.userData.tack;
+  const tack = ut(animal);
+  const bridle = ut(animal.userData.bridleAnchor());
+  bn(bridle, 0.353, -0.031, 0, 0.116, 0.018, 0x552728).rotation.y = PI / 2;
+  const reins = new Map();
+  for (const side of [-1, 1]) {
+    const ring = bn(bridle, 0.34, -0.043, -side * 0.123, 0.033, 0.009, 0xffba51);
+    Q(bridle, 0.16, 0.006, -side * 0.144, 0.4, 0.023, 0.023, 0x462421).rotation.z = -0.3;
+    const straps = [0, 1].map(() => Q(tack, 0, 0, 0, 0.019, 0.019, 1, 0x462421));
+    reins.set(side, (hand) => {
+      const end = tack.worldToLocal(ring.getWorldPosition(hand.clone()));
+      const start = tack.worldToLocal(hand);
+      const middle = start.clone().lerp(end, 0.54);
+      middle.y -= 0.09;
+      middle.z -= side * 0.084;
+      const anchors = [start, middle, end];
+      straps.forEach((strap, j) => {
+        const from = anchors[j],
+          to = anchors[j + 1];
+        strap.position.copy(from).lerp(to, 0.5);
+        strap.scale.z = from.distanceTo(to) + 0.014;
+        strap.quaternion.setFromUnitVectors(hand.clone().set(0, 0, 1), to.clone().sub(from).normalize());
+      });
+    });
+  }
+  tack.reins = reins;
+  tack.bridle = bridle;
+  Qt(tack, -0.11, 1.6, 0, 0.77, 0.115, 0.61, 0x662546, 0.05);
+  ball(tack, -0.14, 1.65, 0, 0.32, 0.079, 0.24, 0x593423);
+  for (const s of [-1, 1]) {
+    Qt(tack, -0.11, 1.4, 0.324 * s, 0.74, 0.413, 0.054, 0x702645, 0.022);
+    Qt(tack, -0.11, 1.23, 0.355 * s, 0.72, 0.033, 0.016, 0xe5b166, 0.006);
+    Qt(tack, -0.04, 1.16, 0.371 * s, 0.066, 0.63, 0.036, 0x41221a, 0.01);
+    bn(tack, -0.04, 0.84, 0.375 * s, 0.103, 0.017, 0xdeac62);
+  }
+  animal.userData.tack = tack;
+  return tack;
+}
+export function ride({
+  actors,
+  root,
+  tools,
+  stick,
+  reset,
+  guest,
+  online,
+  send,
+  exit,
+  canWalk,
+  sound,
+  horse = 0,
+}) {
+  const horses = root.userData.horses;
+  const me = guest ? 1 : 0;
+  const riders = [
+    { x: -2.03, z: 5.12 },
+    { x: -3.71, z: 5.9 },
+  ].map((p) => ({ ...p, yaw: PI, v: 0, phase: 0 }));
+  const self = riders[me],
+    other = riders[1 - me];
+  const saved = actors.map(({ root, rig }) => {
+    const marks = root.children.filter((m) => m !== rig.hips && m.isMesh && m.visible);
+    marks.forEach((m) => (m.visible = false));
+    return () => marks.forEach((m) => (m.visible = true));
+  });
+  const tack = horses.map((h) => saddle(h, tools));
+  tack.forEach((m) => (m.bridle.visible = m.visible = true));
+  let pace = 1,
+    view = 0,
+    guide = false,
+    waypoint = 0,
+    remote = null,
+    elapsed = 0,
+    last = -1,
+    camera = self.yaw,
+    steps = 0;
+  const keys = new Set(),
+    events = new AbortController();
+  const hud = document.createElement('div');
+  hud.id = 'riding';
+  hud.innerHTML =
+    '<div class="trailInfo"><strong></strong><span></span></div><div class="rideButtons"><button id="gait"></button><button id="autoride">Trail ride</button><button id="mount"></button><button id="rideView">Camera</button><button id="halt">Stop</button><button id="offHorse">Dismount</button></div>';
+  document.body.append(hud);
+  document.body.classList.add('riding');
+  const [gait, auto, mount, cam, halt, off] = hud.querySelectorAll('button');
+  const title = hud.querySelector('strong'),
+    hint = hud.querySelector('span');
+  const show = () => {
+    gait.textContent = names[pace];
+    mount.textContent = horse === me ? 'White horse' : 'Black horse';
+    mount.hidden = online;
+    auto.setAttribute('aria-pressed', guide);
+    auto.textContent = guide ? 'Take reins' : 'Trail ride';
+    title.textContent = guide ? 'Meadow trail' : 'Horse riding';
+    hint.textContent = guide ? 'Steer to take over' : 'Stick or WASD to ride · Release to slow down';
+  };
+  const manual = () => {
+    if (guide) {
+      guide = false;
+      show();
+    }
+  };
+  function stop() {
+    keys.clear();
+    reset();
+    self.v = 0;
+    manual();
+  }
+  gait.onclick = () => {
+    pace = (pace + 1) % 3;
+    show();
+  };
+  auto.onclick = () => {
+    guide = !guide;
+    if (guide) {
+      waypoint = route.reduce(
+        (best, [x, z], i) =>
+          hypot(self.x - x, self.z - z) < hypot(self.x - route[best][0], self.z - route[best][1])
+            ? i
+            : best,
+        0,
+      );
+    }
+    show();
+  };
+  mount.onclick = () => {
+    horse = 1 - horse;
+    show();
+  };
+  cam.onclick = () => {
+    view = (view + 1) % 3;
+  };
+  halt.onclick = stop;
+  off.onclick = exit;
+  show();
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const k = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+        keys.add(k);
+        e.preventDefault();
+      }
+      if (k === ' ' && e.target === document.body) {
+        e.preventDefault();
+        stop();
+      }
+      if (!e.repeat && k === 'c') cam.click();
+    },
+    { signal: events.signal },
+  );
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal: events.signal });
+  window.addEventListener('blur', stop, { signal: events.signal });
+  const down = (a, b) => Number(keys.has(a) || keys.has(b));
+  function update(dt) {
+    const [sx, sy] = stick();
+    let steer = sx + down('d', 'arrowright') - down('a', 'arrowleft'),
+      gas = -sy + down('w', 'arrowup') - down('s', 'arrowdown');
+    if (abs(gas) + abs(steer) > 0.08) manual();
+    if (guide) {
+      const [x, z] = route[waypoint],
+        error = turn(self.yaw, atan2(x - self.x, z - self.z));
+      if (hypot(x - self.x, z - self.z) < 0.86) waypoint = (waypoint + 1) % route.length;
+      steer = -error * 1.65;
+      gas = Math.max(0, cos(error));
+    }
+    const dist = advance(self, gas, steer, keys.has('shift') ? speeds[2] : speeds[pace], dt, other);
+    steps += dist;
+    if (steps > 0.57) {
+      steps -= 0.57;
+      sound('foot', 0.28, (steps % 2) + 0.78);
+      sound('step', 0.16, 0.75);
+    }
+    if (online) {
+      if (elapsed - last > 0.09) {
+        send('r:' + [self.x, self.z, self.yaw, self.v].map((n) => n.toFixed(4)).join(','));
+        last = elapsed;
+      }
+      if (remote) {
+        const k = 1 - Math.exp(-14 * dt);
+        other.x += (remote.x - other.x) * k;
+        other.z += (remote.z - other.z) * k;
+        other.yaw += turn(other.yaw, remote.yaw) * k;
+        other.v = remote.v;
+      }
+    } else {
+      const targets = [-1, 1].map((s) => [
+        self.x + 1.68 * s * cos(self.yaw) - 0.78 * sin(self.yaw),
+        self.z - 1.68 * s * sin(self.yaw) - 0.78 * cos(self.yaw),
+      ]);
+      const [x, z] = targets
+        .filter((p) => clearTrail(...p))
+        .sort(
+          (a, b) => hypot(a[0] - other.x, a[1] - other.z) - hypot(b[0] - other.x, b[1] - other.z),
+        )[0] || [self.x, self.z];
+      const gap = hypot(x - other.x, z - other.z);
+      const error = turn(other.yaw, gap > 0.36 ? atan2(x - other.x, z - other.z) : self.yaw);
+      advance(
+        other,
+        gap > 0.36 ? Math.max(0, cos(error)) * Math.min(1, gap * 0.85) : 0,
+        -error * 2,
+        Math.min(5, abs(self.v) + 2.1),
+        dt,
+        self,
+      );
+    }
+  }
+  return {
+    perform(id) {
+      if (online) {
+        const v = decodeRide(id);
+        if (v) remote = v;
+      }
+    },
+    pose(dt, time, detail, mobile) {
+      elapsed += dt;
+      for (let remain = dt; remain > 0; remain -= 0.02) update(Math.min(0.02, remain));
+      actors.forEach(({ rig, root }, i) => {
+        const p = riders[i],
+          animal = horses[i ^ horse];
+        const speed = abs(p.v),
+          moving = speed > 0.045;
+        p.phase += dt * (moving ? 3.3 + speed * 1.65 : 0);
+        const y = elevation(p.x, p.z),
+          dx = sin(p.yaw) * 0.6,
+          dz = cos(p.yaw) * 0.6;
+        const pitch = limit(
+          Math.atan((elevation(p.x + dx, p.z + dz) - elevation(p.x - dx, p.z - dz)) / 1.2),
+          0.3,
+        );
+        animal.position.set(p.x, y, p.z);
+        animal.rotation.set(0, p.yaw - PI / 2, pitch, 'YXZ');
+        animal.userData.stride(p.phase, moving);
+        const bounce = moving ? 0.034 * sin(p.phase * 2) : 0.005 * sin(time * 2);
+        root.position.set(p.x - 0.12 * sin(p.yaw), y + 1.065 + bounce, p.z - 0.12 * cos(p.yaw));
+        root.rotation.set(0, p.yaw, 0);
+        rig.chest.rotation.x = 0.135 + 0.045 * speed + bounce;
+        for (const l of rig.limbs) {
+          l.hip.rotation.set(-1.13, 0, l.s * 0.63);
+          l.knee.rotation.x = 1.45;
+          l.foot.rotation.x = -0.23;
+          const elbow = reach(
+            rig,
+            l.s,
+            rig.chest.localToWorld(root.position.clone().set(l.s * 0.16, 0.11, 0.46)),
+          );
+          tack[i ^ horse].reins.get(l.s)(elbow.localToWorld(root.position.clone().set(0, -0.306, 0)));
+        }
+      });
+      camera += turn(camera, self.yaw) * (1 - Math.exp(-dt * 6));
+      const a = camera + [PI, 1.45, 0.08][view],
+        dist = mobile ? 5.2 : 5.9;
+      const pair = hypot(self.x - other.x, self.z - other.z);
+      const share = 0.5 * limit(Math.max(0, (4 - pair) / 1.6));
+      const tx = self.x + (other.x - self.x) * share,
+        tz = self.z + (other.z - self.z) * share;
+      let x = tx + dist * sin(a),
+        z = tz + dist * cos(a);
+      if (z > 10.5 && x > -0.8) {
+        z = 10.5;
+        x += 2.3 * (x > self.x ? 1 : -1);
+      }
+      const y = elevation(self.x, self.z);
+      detail.eye = [x, y + 3.69, z, tx, y + 1.68, tz];
+      detail.fov = mobile ? 73 : 49;
+    },
+    stop() {
+      events.abort();
+      reset();
+      hud.remove();
+      document.body.classList.remove('riding');
+      horses.forEach((h, i) => {
+        tack[i].bridle.visible = tack[i].visible = false;
+        h.rotation.z = 0;
+        h.userData.home();
+        saved[i]();
+        const p = riders[i];
+        for (let j = 0; j <= 24; j++) {
+          const x = p.x + (j ? 0.98 : 0) * sin((j * PI) / 12),
+            z = p.z + (j ? 0.98 : 0) * cos((j * PI) / 12);
+          if (canWalk(x, z)) {
+            actors[i].root.position.set(x, elevation(x, z), z);
+            break;
+          }
+        }
+      });
+    },
+  };
+}
