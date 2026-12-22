@@ -104,3 +104,34 @@ dialog.letter-paper {
     bottom: 115px;
   }
 }
+
+#xmas {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 47%, #1b090b91);
+  text-align: center; color: #ffe7b1;
+}
+.xmas-title, #xmas article, #xmas .ribbons {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  width: min(95vw,440px); box-sizing: border-box;
+}
+.xmas-title {top:max(12px,env(safe-area-inset-top));text-shadow:0 2px 7px #220a08,0 1px 3px #200}
+.xmas-title b {display:block;font:italic 32px/1.25 Georgia,serif}
+#xmas small {font:600 11px DM,sans-serif;letter-spacing:2px;text-transform:uppercase}
+#xmas .ribbons {
+  bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:5px;
+  justify-content:center;pointer-events:auto
+}
+#xmas button {
+  background:#431824;color:#ffde9c;border:1px solid #dca95f;min-width:44px;
+  min-height:46px;border-radius:24px;font:600 14px DM,sans-serif;padding:8px 12px;touch-action:manipulation
+}
+#xmas .ribbons button:nth-child(2),#xmas article button {background:#ffcf81;color:#462118}
+#xmas .ribbons button:nth-child(odd){font:24px Georgia,serif}
+#xmas article {
+  pointer-events:auto;bottom:calc(72px + env(safe-area-inset-bottom));max-height:65dvh;overflow:auto;
+  padding:20px 24px;background:linear-gradient(135deg,#392024fa,#241416fa);
+  border:1px solid #d49d64;border-radius:20px;box-shadow:0 12px 50px #13040777;
+}
+#xmas h2 {margin:6px auto;font:italic 26px Georgia,serif;color:#ffce83}
+#xmas p {color:#ffe4ca;line-height:1.4;margin:8px auto}
+@media(max-height:500px){.xmas-title{left:18%;width:31vw}.xmas-title b{font-size:22px}#xmas article{max-height:72dvh;padding:12px}}
