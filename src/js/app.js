@@ -1,3 +1,4 @@
+import {passable,area} from './land.js';
 import {ride} from './riding.js';
 import {christmas} from './christmas.js';
 import {arborSeat,pathX} from './wisteria.js';
@@ -4375,7 +4376,7 @@ function es(i) {
     (ju = setTimeout(() => (tt("speech").style.opacity = 0), 7200)));
 }
 var Ii = new Wo(),
-  ie = new je(51, 1, 0.06, 65),
+  ie = new je(51, 1, 0.06, 375),
   Pi = tt("world"),
   fa = new ta(),
   is;
@@ -4791,7 +4792,7 @@ var Ri = (i, t, e) => Math.min(e, Math.max(t, i)),
       ? Math.abs(i) < Pn + 5.55 && Math.abs(t) < 5.45
       : kt === "museum"
         ? Math.abs(i) < 7.68 && t > -7.68 && t < 9.68
-        : kt==="garden" ? Math.abs(i)<11.55 && t> -6.15 && t<17 : Math.abs(i) < Me.w - 0.35 && Math.abs(t) < Me.d - 0.35) &&
+        : kt==="garden" ? passable(i,t) : Math.abs(i) < Me.w - 0.35 && Math.abs(t) < Me.d - 0.35) &&
     !pa.some(([e, n, s, r]) => i > e && i < n && t > s && t < r),
   Le = (i, t) => Math.hypot(i.x - t.x, i.z - t.z);
 function ma(i, t) {
@@ -4862,7 +4863,7 @@ function sitGarden(arbor){
 function walkToWisteria(){
   if(te)en("");
   const entry={x:pathX(8.95),z:8.95};
-  const inside=wt.x>5.8&&wt.x<9.6&&wt.z<8.95;
+  const inside=wt.x>5.8&&wt.x<9.6&&wt.z<8.95&&wt.z>-4;
   fn=inside?ga(wt,{x:pathX(1),z:1}):ga(wt,entry);
   if(!inside&&fn.length)for(let z=8;z>=1;z--)fn.push({x:pathX(z),z});
   gardenWalk=fn;
@@ -5279,7 +5280,7 @@ function nh() {
           Math.abs(Vr(f) - wt.y) > 1.78
         : kt === "museum"
           ? f < -7.82 || f > 7.82 || _ < -7.82 || _ > 9.82 || (Math.abs(f) < 3 && Math.abs(_) < 0.62)
-          : kt==="garden" ? _< -7.6 || Math.abs(f)>14 || _>20 || (_>11.55 && f>-.94 && f<10.74) : Math.abs(f) > Me.w - 0.222 || Math.abs(_) > Me.d - 0.222
+          : kt==="garden" ? (_>11.55 && _<18.1 && f>-.94 && f<10.74) : Math.abs(f) > Me.w - 0.222 || Math.abs(_) > Me.d - 0.222
     ) {
       s = d - 0.12;
       break;
@@ -5387,7 +5388,7 @@ function df(i) {
     }
   }
   if(kt==="garden"){
-    const label=wt.x>4.8&&wt.z<9.2?"Wisteria Garden":Yn.garden;
+    const label=area(wt.x,wt.z);
     if(tt("where").textContent!==label)tt("where").textContent=label;
     if(gardenWalk===fn&&fn.length){
       const target=fn.length>8?Math.atan2(wt.x-pathX(8.95),wt.z-8.95):0;
@@ -5510,7 +5511,7 @@ tt("viewer").onclose = () => {
 tt("prev").onclick = () => _r((gr + 8) % 9);
 tt("next").onclick = () => _r((gr + 1) % 9);
 tt("view").onclick = () => (kt === "museum" ? _r(Hx()) : Is("explore"));
-tt("sit").onclick = () => kt==="garden"&&te!=="sit"&&wt.x>4.8&&wt.z<9.2
+tt("sit").onclick = () => kt==="garden"&&te!=="sit"&&area(wt.x,wt.z)==="Wisteria Garden"
   ? sitGarden(true) : en(te === "sit" ? "" : "sit");
 tt("dance").onclick = () => en(te === "dance" ? "" : "dance");
 tt("hug").onclick = () => en(te === "hug" ? "" : "hug");

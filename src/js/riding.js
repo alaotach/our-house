@@ -1,28 +1,16 @@
+import { drawValley, circuit, places, passable, area, routeTo, cameraBlock } from './land.js';
 import { elevation } from './valley.js';
 import { reach } from './choreography.js';
 const { sin, cos, PI, abs, hypot, atan2 } = Math;
 const turn = (from, to) => atan2(sin(to - from), cos(to - from));
 const limit = (v, cap = 1) => Math.max(-cap, Math.min(v, cap));
-const speeds = [1.5, 2.85, 4.65];
+const speeds = [2, 4, 8];
 const names = ['Walk', 'Trot', 'Gallop'];
-const route = [
-  [-1, 2],
-  [2, 1],
-  [3, 5],
-  [1, 8.8],
-  [-4, 9.4],
-  [-7.2, 7.1],
-  [-8.4, 2],
-  [-6.4, 0.6],
-  [-3, 0.7],
-];
 export function clearTrail(x, z) {
   return (
-    x >= -10.4 &&
-    x <= 10.4 &&
-    z >= -4.85 &&
-    z <= 10.05 &&
-    !(x > 4.57 && z < 9.59) &&
+    passable(x, z) &&
+    !(x > 4.57 && x < 10.8 && z > -5.1 && z < 9.59) &&
+    !(x > -0.98 && x < 11.6 && z > 10.08 && z < 19.1) &&
     !(x > -5.65 && x < -0.6 && z > -3.36 && z < -0.36) &&
     hypot(x + 9, z - 9) > 1.75
   );
@@ -53,7 +41,7 @@ export function decodeRide(id) {
   const values = fields.map(Number);
   if (values.length !== 4 || !values.every(Number.isFinite)) return;
   const [x, z, yaw, v] = values;
-  if (clearTrail(x, z) && abs(yaw) <= 3.15 && abs(v) < 5) return { x, z, yaw, v };
+  if (clearTrail(x, z) && abs(yaw) <= 3.15 && abs(v) <= 8) return { x, z, yaw, v };
 }
 function saddle(animal, { ut, Qt, bn, ball, Q }) {
   if (animal.userData.tack) return animal.userData.tack;
@@ -114,6 +102,18 @@ export function ride({
     { x: -2.03, z: 5.12 },
     { x: -3.71, z: 5.9 },
   ].map((p) => ({ ...p, yaw: PI, v: 0, phase: 0 }));
+  actors.forEach(({ root }, i) => {
+    const { x, z } = root.position;
+    if (hypot(x, z) > 12 && clearTrail(x, z)) Object.assign(riders[i], { x, z, yaw: root.rotation.y });
+  });
+  if (!online && hypot(riders[0].x - riders[1].x, riders[0].z - riders[1].z) > 6) {
+    const { x, z } = riders[0];
+    for (const dx of [1.8, -1.8])
+      if (clearTrail(x + dx, z)) {
+        Object.assign(riders[1], { x: x + dx, z });
+        break;
+      }
+  }
   const self = riders[me],
     other = riders[1 - me];
   const saved = actors.map(({ root, rig }) => {
@@ -123,6 +123,9 @@ export function ride({
   });
   const tack = horses.map((h) => saddle(h, tools));
   tack.forEach((m) => (m.bridle.visible = m.visible = true));
+  let route = [],
+    destination = '',
+    loop = false;
   let pace = 1,
     view = 0,
     guide = false,
@@ -141,6 +144,24 @@ export function ride({
   document.body.append(hud);
   document.body.classList.add('riding');
   const [gait, auto, mount, cam, halt, off] = hud.querySelectorAll('button');
+  const nav = document.createElement('div');
+  nav.className = 'rideNav';
+  nav.innerHTML = '<button id="rideMap">Trail map</button><span></span><section hidden></section>';
+  hud.append(nav);
+  const [mapBtn, readout, panel] = nav.children;
+  const chart = document.createElement('canvas');
+  chart.width = chart.height = 480;
+  panel.append(chart);
+  const ctx = chart.getContext('2d');
+  function draw() {
+    ctx.setTransform(2, 0, 0, 2, 240, 240);
+    ctx.clearRect(-120, -120, 240, 240);
+    drawValley(ctx, [self, other]);
+  }
+  mapBtn.onclick = () => {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) draw();
+  };
   const title = hud.querySelector('strong'),
     hint = hud.querySelector('span');
   const show = () => {
@@ -149,10 +170,11 @@ export function ride({
     mount.hidden = online;
     auto.setAttribute('aria-pressed', guide);
     auto.textContent = guide ? 'Take reins' : 'Trail ride';
-    title.textContent = guide ? 'Meadow trail' : 'Horse riding';
+    title.textContent = guide ? destination : area(self.x, self.z);
     hint.textContent = guide ? 'Steer to take over' : 'Stick or WASD to ride · Release to slow down';
   };
   const manual = () => {
+    face = null;
     if (guide) {
       guide = false;
       show();
@@ -168,19 +190,28 @@ export function ride({
     pace = (pace + 1) % 3;
     show();
   };
-  auto.onclick = () => {
-    guide = !guide;
-    if (guide) {
-      waypoint = route.reduce(
-        (best, [x, z], i) =>
-          hypot(self.x - x, self.z - z) < hypot(self.x - route[best][0], self.z - route[best][1])
-            ? i
-            : best,
-        0,
-      );
+  function navigate(name, x, z, trail = false) {
+    stop();
+    panel.hidden = true;
+    loop = trail;
+    route = routeTo(self, [x, z], clearTrail);
+    if (!route.length) {
+      hint.textContent = 'Move into the open and try again';
+      return;
     }
+    if (loop) route.push(...circuit.slice(1), circuit[0]);
+    destination = name;
+    waypoint = 0;
+    guide = true;
     show();
-  };
+  }
+  for (const place of places) {
+    const btn = document.createElement('button');
+    btn.textContent = place[0];
+    btn.onclick = () => navigate(...place);
+    panel.append(btn);
+  }
+  auto.onclick = () => (guide ? stop() : navigate('Valley loop', 0, -64, true));
   mount.onclick = () => {
     horse = 1 - horse;
     show();
@@ -210,6 +241,9 @@ export function ride({
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal: events.signal });
   window.addEventListener('blur', stop, { signal: events.signal });
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
+  let face = null,
+    detour = [],
+    reroute = 0;
   function update(dt) {
     const [sx, sy] = stick();
     let steer = sx + down('d', 'arrowright') - down('a', 'arrowleft'),
@@ -218,14 +252,24 @@ export function ride({
     if (guide) {
       const [x, z] = route[waypoint],
         error = turn(self.yaw, atan2(x - self.x, z - self.z));
-      if (hypot(x - self.x, z - self.z) < 0.86) waypoint = (waypoint + 1) % route.length;
+      const dist = hypot(x - self.x, z - self.z);
+      if (dist < 0.93 && ++waypoint === route.length) {
+        if (loop) waypoint = route.length - circuit.length;
+        else {
+          stop();
+          face = destination === 'Home' ? atan2(4.9 - self.x, 14.7 - self.z) : atan2(x, z);
+          hint.textContent = 'Arrived · ' + destination;
+          return;
+        }
+      }
       steer = -error * 1.65;
-      gas = Math.max(0, cos(error));
+      gas = Math.min(1, dist * 0.21) * Math.max(0, cos(error * 1.22));
     }
+    if (face !== null) steer = -turn(self.yaw, face) * 1.7;
     const dist = advance(self, gas, steer, keys.has('shift') ? speeds[2] : speeds[pace], dt, other);
     steps += dist;
-    if (steps > 0.57) {
-      steps -= 0.57;
+    if (steps > 0.74) {
+      steps -= 0.74;
       sound('foot', 0.28, (steps % 2) + 0.78);
       sound('step', 0.16, 0.75);
     }
@@ -246,18 +290,27 @@ export function ride({
         self.x + 1.68 * s * cos(self.yaw) - 0.78 * sin(self.yaw),
         self.z - 1.68 * s * sin(self.yaw) - 0.78 * cos(self.yaw),
       ]);
-      const [x, z] = targets
+      let [x, z] = targets
         .filter((p) => clearTrail(...p))
         .sort(
           (a, b) => hypot(a[0] - other.x, a[1] - other.z) - hypot(b[0] - other.x, b[1] - other.z),
         )[0] || [self.x, self.z];
+      // Follow around obstacles when the side-by-side formation breaks up.
+      reroute -= dt;
+      if (hypot(self.x - other.x, self.z - other.z) < 3.6) detour = [];
+      else if (reroute <= 0) {
+        detour = routeTo(other, [self.x, self.z], clearTrail).slice(0, -1);
+        reroute = 1.25;
+      }
+      if (detour.length && hypot(detour[0][0] - other.x, detour[0][1] - other.z) < 0.85) detour.shift();
+      if (detour.length) [x, z] = detour[0];
       const gap = hypot(x - other.x, z - other.z);
       const error = turn(other.yaw, gap > 0.36 ? atan2(x - other.x, z - other.z) : self.yaw);
       advance(
         other,
         gap > 0.36 ? Math.max(0, cos(error)) * Math.min(1, gap * 0.85) : 0,
         -error * 2,
-        Math.min(5, abs(self.v) + 2.1),
+        Math.min(9, abs(self.v) + 2.1),
         dt,
         self,
       );
@@ -305,6 +358,17 @@ export function ride({
           tack[i ^ horse].reins.get(l.s)(elbow.localToWorld(root.position.clone().set(0, -0.306, 0)));
         }
       });
+      if (!panel.hidden) draw();
+      if (!guide) title.textContent = area(self.x, self.z);
+      const [label, gx, gz] = guide ? [destination, ...route[waypoint]] : places[0];
+      const bearing = turn(self.yaw, atan2(gx - self.x, gz - self.z));
+      readout.textContent =
+        ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'][(Math.round((bearing * 4) / PI) + 8) % 8] +
+        ' ' +
+        (guide ? 'Trail' : label) +
+        ' · ' +
+        Math.round(hypot(gx - self.x, gz - self.z)) +
+        ' m';
       camera += turn(camera, self.yaw) * (1 - Math.exp(-dt * 6));
       const a = camera + [PI, 1.45, 0.08][view],
         dist = mobile ? 5.2 : 5.9;
@@ -314,12 +378,19 @@ export function ride({
         tz = self.z + (other.z - self.z) * share;
       let x = tx + dist * sin(a),
         z = tz + dist * cos(a);
-      if (z > 10.5 && x > -0.8) {
-        z = 10.5;
-        x += 2.3 * (x > self.x ? 1 : -1);
+      if (cameraBlock(x, z)) {
+        for (const angle of [1, -1, 1.8, -1.8, PI]) {
+          const u = tx + dist * sin(a + angle),
+            v = tz + dist * cos(a + angle);
+          if (!cameraBlock(u, v)) {
+            x = u;
+            z = v;
+            break;
+          }
+        }
       }
       const y = elevation(self.x, self.z);
-      detail.eye = [x, y + 3.69, z, tx, y + 1.68, tz];
+      detail.eye = [x, Math.max(y + 3.69, elevation(x, z) + 2.5), z, tx, y + 1.68, tz];
       detail.fov = mobile ? 73 : 49;
     },
     stop() {

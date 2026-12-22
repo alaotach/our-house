@@ -35,8 +35,7 @@ export function validPosition(v) {
     typeof v.room === 'string' &&
     v.room.length < 32 &&
     ['x', 'z', 'yaw', 'speed'].every((k) => Number.isFinite(v[k]) && Math.abs(v[k]) < 1000) &&
-    Math.abs(v.x) < 35 &&
-    Math.abs(v.z) < 30
+    (v.room === 'garden' ? Math.hypot(v.x, v.z) <= 113 : Math.abs(v.x) < 35 && Math.abs(v.z) < 30)
   );
 }
 export function together({ change, message, notify }) {

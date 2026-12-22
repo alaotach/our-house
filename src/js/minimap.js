@@ -1,3 +1,4 @@
+import { drawValley, places } from './land.js';
 import { pathX } from './wisteria.js';
 // Door positions and furniture bounds come from the same scene data as movement.
 // The three linked rooms already share X/Z. Side rooms have local coordinates.
@@ -77,8 +78,8 @@ export function createMinimap({ onSelectRoom }) {
   }
   function roomShape(id, data, x, labels) {
     if (!data) return;
-    const w = id === 'garden' ? 11.55 : data.w || 8;
-    const h = data.d || 8;
+    const w = id === 'garden' ? 120 : data.w || 8;
+    const h = id === 'garden' ? 120 : data.d || 8;
     const garden = id === 'garden';
     const museum = id === 'museum';
     const tile = id === 'bath' || id === 'wc';
@@ -86,13 +87,15 @@ export function createMinimap({ onSelectRoom }) {
       x - w,
       -h,
       w * 2,
-      garden ? 23.5 : h * 2 + (museum ? 2 : 0),
+      garden ? 240 : h * 2 + (museum ? 2 : 0),
       0.22,
       garden ? '#abbf9e' : tile ? '#c7d9d7' : id === 'gaming' ? '#d5cade' : '#efe4d3',
       '#60524a',
       0.26,
     );
     if (garden) {
+      drawValley(ctx);
+      for (const [name, u, v] of places.slice(1)) labels.push([u, v, name]);
       labels.push([7.7, 3.5, 'Wisteria']);
       for (let z = -4; z <= 10; z += 0.22) disc(x + pathX(z), z, 1.46, '#af86c7');
       for (let z = -4; z <= 10; z += 0.22) disc(x + pathX(z), z, 0.61, '#ecd5b6');

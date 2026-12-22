@@ -1,3 +1,4 @@
+import { road, shore, terrain, landmarks } from './land.js';
 import { plantWisteria, pathX } from './wisteria.js';
 import { addHorses } from './pasture.js';
 // Heights are shared by the terrain, planting, walking rigs and camera.
@@ -19,7 +20,7 @@ export function elevation(x, z) {
     smooth((hypot(x, z) - 16) / 20) * (2.6 + 1.5 * cos(x * 0.23 + z * 0.1));
   const meadow = 0.47 + (raw - 0.47) * smooth(Math.max(abs(x - 4.9) - 6, abs(z - 14.7) - 4) / 2.7);
   const terrace = smooth(Math.min((x - 3.05) / 2.4, (13.4 - x) / 3, (z + 7.6) / 2.9, (11 - z) / 2));
-  return meadow + (0.47 - meadow) * terrace;
+  return terrain(x, z, meadow + (0.47 - meadow) * terrace);
 }
 export function buildValley({
   root,
@@ -140,6 +141,7 @@ export function buildValley({
     if (j) faces.push(p - 2, p - 1, p, p, p - 1, p + 1);
   }
   const surround = batch(root, rim, faces, null, uv, material(sky));
+  surround.scale.setScalar(4);
   const ceiling = plane(surround, 0, 47, 0, 101, 101, flat(0x7396ab));
   ceiling.rotation.x = PI / 2;
   // Needles and branches are drawn once per species, then batched as crossed stands.
@@ -195,7 +197,7 @@ export function buildValley({
     const angle = Math.atan2(-x, z),
       w = h * span(0.185, 0.29);
     const tint = new Color(0xffffff).multiplyScalar(span(0.92, 1.56));
-    for (let j = 0; j < (d < 22 ? 2 : 1); j++) {
+    for (let j = 0; j < (d < 115 ? 2 : 1); j++) {
       const a = angle + (j * PI) / 2,
         n = pos.length / 3;
       for (const [dx, dy] of [
@@ -212,20 +214,19 @@ export function buildValley({
     }
     if (d < 19) shadows.push([x, z, h * 0.36]);
   }
-  for (let i = 0; i < 410; i++) {
+  for (let i = 0; i < 2450; i++) {
     const a = span(0, tau),
-      d = span(21, 43);
-    const x = d * sin(a),
-      z = d * cos(a);
-    const dip = 1 - 0.6 * exp(-((a < PI ? a - 0.32 : a - tau - 0.32) ** 2) * 6);
-    plant(x, z, span(4, 14) * dip);
+      r = span(14, 140),
+      x = r * sin(a),
+      z = r * cos(a);
+    if (road(x, z) < 3.6 || shore(x, z) < 1.34 || (Math.abs(x) < 13 && z > -12 && z < 24)) continue;
+    if (
+      r < 109 &&
+      (sin(0.15 * x) + cos(0.16 * z) + sin(0.09 * (z + x)) < 0.11 || (Math.abs(x) > 43 && Math.abs(z) < 22))
+    )
+      continue;
+    plant(x, z, span(4.3, 12.8));
   }
-  for (let i = 0; i < 58; i++) {
-    const x = (i % 2 ? 1 : -1) * span(12.4, 19),
-      z = span(-14, 19);
-    plant(x, z, span(5, 13));
-  }
-  for (const x of [-10, -8.3, 8, 10.5]) plant(x, -6, span(6, 10));
   for (const [x, z, h] of [
     [-9, 9, 8],
     [-10, 12, 10],
@@ -245,7 +246,7 @@ export function buildValley({
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-       float distanceFog = smoothstep(12.,43.,gl_FragCoord.w>0.?1./gl_FragCoord.w:0.);
+       float distanceFog = smoothstep(26.,115.,gl_FragCoord.w>0.?1./gl_FragCoord.w:0.);
        outgoingLight=mix(outgoingLight,vec3(.46,.57,.61),.76*distanceFog);
        #include <opaque_fragment>`,
       );
@@ -258,6 +259,7 @@ export function buildValley({
     smooth((z + 5) / 4) * smooth((19 - z) / 8) * smooth(1.24 - abs(x - path(z)) + 0.09 * sin(9 * z));
   const trail = (x, z) =>
     Math.max(
+      smooth((hypot(x, z) - 6) / 6) * smooth((2.52 - road(x, z)) * 0.86),
       original(x, z),
       smooth(z + 4.12) * smooth(11 - z) * smooth(1.68 - abs(x - pathX(z))),
       smooth(x - 1) * smooth(8.4 - x) * smooth(1.2 - abs(z - 8.94 + 0.32 * sin(x))),
@@ -277,7 +279,7 @@ export function buildValley({
         dz = (z - b) / r;
       if (abs(dx) < 2 && abs(dz) < 2) shade -= 0.55 * exp(-dx * dx - dz * dz);
     }
-    return Math.max(0.15, shade) * (1 - 0.68 * smooth((hypot(x, z) - 10) / 16));
+    return Math.max(0.15, shade) * (1 - 0.22 * smooth((hypot(x, z) - 10) / 16));
   }
   const greens = [new Color(0x29442a), new Color(0x9aba54)],
     dirt = new Color(0xaa9362);
@@ -286,11 +288,12 @@ export function buildValley({
   const ground = [],
     gc = [],
     gi = [];
-  const count = 160;
+  const count = 240;
+  const axis = (k) => Math.sign(k) * (abs(k) <= 30 ? abs(k) * 0.54 : 16.2 + (abs(k) - 30) * 1.48);
   for (let j = 0; j <= count; j++)
     for (let k = 0; k <= count; k++) {
-      const x = (k - count / 2) * 0.54,
-        z = (j - count / 2) * 0.54,
+      const x = axis(k - count / 2),
+        z = axis(j - count / 2),
         n = ground.length / 3;
       ground.push(x, elevation(x, z) - 0.024, z);
       gc.push(...tint(x, z).toArray());
@@ -306,15 +309,23 @@ export function buildValley({
   }
   for (let i = 0; i < 14500; i++) {
     const a = rand() * tau,
-      d = span(0.5, 22),
+      d = i < 8400 ? span(0.5, 22) : span(22, 110),
       x = d * cos(a),
       z = d * sin(a) + 2;
-    if (rand() < trail(x, z) * 1.25 || z < -5.8) continue;
+    if (rand() < trail(x, z) * 1.25 || shore(x, z) < 1.07) continue;
     const y = elevation(x, z) - 0.027,
       col = tint(x, z);
     const h = span(0.045, 0.17) * (0.77 + 0.24 * sin(x * 2 + z) + 0.38 * smooth((d - 3) / 6));
     for (let k = -1; k <= 1; k++)
-      blade(x + 0.04 * k, y, z, 0.012 + (0.006 * d) / 12, h * span(0.55, 1.12), 0.054 * k + 0.013, col);
+      blade(
+        x + 0.04 * k,
+        y,
+        z,
+        0.012 + (0.006 * Math.min(30, d)) / 12,
+        h * span(0.55, 1.12),
+        0.054 * k + 0.013,
+        col,
+      );
     if (rand() < 0.048 && d > 2) {
       const flower = new Color([0xffd356, 0xfff3c9, 0xc8abfa][i % 3]);
       blade(x, y, z, 0.009, h + 0.122, 0, col);
@@ -429,6 +440,19 @@ export function buildValley({
     fog.rotation.y = a;
     wisps.push([fog, x]);
   }
+  const updateLand = landmarks({
+    root,
+    group,
+    box,
+    ball,
+    flat,
+    plane,
+    glow,
+    span,
+    batch,
+    Color,
+    elevation,
+  });
   const drift = plantWisteria({
     root,
     batch,
@@ -447,6 +471,7 @@ export function buildValley({
     elevation,
   });
   return (time) => {
+    updateLand(time);
     drift(time);
     horses(time);
     smoke.forEach((p, j) => {
