@@ -1,3 +1,4 @@
+import { pathX } from './wisteria.js';
 // Door positions and furniture bounds come from the same scene data as movement.
 // The three linked rooms already share X/Z. Side rooms have local coordinates.
 const names = {
@@ -92,6 +93,9 @@ export function createMinimap({ onSelectRoom }) {
       0.26,
     );
     if (garden) {
+      labels.push([7.7, 3.5, 'Wisteria']);
+      for (let z = -4; z <= 10; z += 0.22) disc(x + pathX(z), z, 1.46, '#af86c7');
+      for (let z = -4; z <= 10; z += 0.22) disc(x + pathX(z), z, 0.61, '#ecd5b6');
       labels.push([4.9, 14.7, 'Home'], [-3.1, 7.2, 'Horses'], [-2.98, -1.9, 'Bench']);
       for (let z = -5; z < 17; z += 0.24)
         disc(x + 1.8 * Math.sin(0.43 * z) - 0.31 * z + 0.45, z, 0.52, '#d3be94');

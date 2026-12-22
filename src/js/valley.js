@@ -1,3 +1,4 @@
+import { plantWisteria, pathX } from './wisteria.js';
 import { addHorses } from './pasture.js';
 // Heights are shared by the terrain, planting, walking rigs and camera.
 const { sin, cos, PI, abs, hypot, exp } = Math,
@@ -16,7 +17,9 @@ export function elevation(x, z) {
         0.032 * z +
         0.12 * sin(x * 0.7 + z * 0.25)) +
     smooth((hypot(x, z) - 16) / 20) * (2.6 + 1.5 * cos(x * 0.23 + z * 0.1));
-  return 0.47 + (raw - 0.47) * smooth(Math.max(abs(x - 4.9) - 6, abs(z - 14.7) - 4) / 2.7);
+  const meadow = 0.47 + (raw - 0.47) * smooth(Math.max(abs(x - 4.9) - 6, abs(z - 14.7) - 4) / 2.7);
+  const terrace = smooth(Math.min((x - 3.05) / 2.4, (13.4 - x) / 3, (z + 7.6) / 2.9, (11 - z) / 2));
+  return meadow + (0.47 - meadow) * terrace;
 }
 export function buildValley({
   root,
@@ -41,6 +44,7 @@ export function buildValley({
   block,
   action,
   sit,
+  sitArbor,
   strings,
 }) {
   let seed = 1326;
@@ -255,10 +259,13 @@ export function buildValley({
   const trail = (x, z) =>
     Math.max(
       original(x, z),
+      smooth(z + 4.12) * smooth(11 - z) * smooth(1.68 - abs(x - pathX(z))),
+      smooth(x - 1) * smooth(8.4 - x) * smooth(1.2 - abs(z - 8.94 + 0.32 * sin(x))),
       smooth((z - 1) / 3) * smooth((12.2 - z) * 3) * smooth(1.2 - abs(x - 1.3 - 0.55 * sin(z * 0.5))),
       smooth(x - 1.2) * smooth(9 - x) * smooth(1.2 - abs(z - 10.2 + 0.48 * sin(0.56 * x))),
     );
   shadows.push([-3, -1.88, 1.8], [4.9, 12, 4.1]);
+  for (let z = -4; z <= 8; z += 2) shadows.push([7.7, z, 2.35]);
   function value(x, z) {
     let shade =
       0.79 +
@@ -422,7 +429,25 @@ export function buildValley({
     fog.rotation.y = a;
     wisps.push([fog, x]);
   }
+  const drift = plantWisteria({
+    root,
+    batch,
+    box,
+    group,
+    ball,
+    flat,
+    glow,
+    plane,
+    Color,
+    block,
+    shadow,
+    action,
+    sit: sitArbor,
+    span,
+    elevation,
+  });
   return (time) => {
+    drift(time);
     horses(time);
     smoke.forEach((p, j) => {
       const f = (time * 0.12 + j / 7) % 1;

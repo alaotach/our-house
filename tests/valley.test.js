@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { arborSeat, pathX } from '../src/js/wisteria.js';
 import { elevation } from '../src/js/valley.js';
 
 test('the porch doors, couple spawn and garden bench are on level ground', () => {
@@ -21,4 +22,16 @@ test('the walking surface slopes continuously across the meadow', () => {
       assert.ok(Math.abs(y - elevation(x, z + 0.1)) < 0.075);
     }
   assert.ok(high > 0.75);
+});
+
+test('the wisteria path and bench stay on a level terrace with clearance for two', () => {
+  const [x, z] = arborSeat;
+  for (let d = -1.1; d <= 1.1; d += 0.1) {
+    assert.ok(Math.abs(elevation(x + d, z) - 0.47) < 1e-6);
+    for (let p = -3; p <= 8.95; p += 0.25) {
+      const foot = pathX(p) + d;
+      assert.ok(Math.abs(foot - x) < 1.8);
+      assert.ok(Math.abs(elevation(foot, p) - 0.47) < 1e-6);
+    }
+  }
 });
