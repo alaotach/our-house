@@ -1,8 +1,11 @@
 // Local +X points toward the nose. Sections run along each muscle or bone.
 export function addHorses({ root, group, batch, ball, lit, shadow, block, action, elevation, notify }) {
+  root.userData.horses = [];
   const horse = (white, x, z, yaw) => {
     const base = elevation(x, z);
     const animal = group(root, x, base, z);
+    const legs = [];
+    root.userData.horses.push(animal);
     animal.rotation.y = yaw;
     const coat = white ? 0xfff9ea : 0x292735,
       mane = white ? 0xd8cdb5 : 0x11101a,
@@ -55,6 +58,7 @@ export function addHorses({ root, group, batch, ball, lit, shadow, block, action
             z - step * Math.sin(yaw) + side * Math.cos(yaw),
           ) - base;
         const leg = group(animal, step, 0, side);
+        legs.push({ leg, step, offset: (s > 0 ? Math.PI : 0) + (front ? Math.PI * 0.76 : 0) });
         const joint = front ? -0.03 : -0.15;
         form(
           leg,
@@ -159,6 +163,21 @@ export function addHorses({ root, group, batch, ball, lit, shadow, block, action
       notify('The ' + id + ' horse looks up at you.');
     });
     block(x, z, 2.23, 0.73);
+    animal.userData.stride = (t, moving) => {
+      neck.rotation.z = -0.2 + 0.06 * Math.sin(t);
+      head.rotation.z = -0.88;
+      for (const { leg, step, offset } of legs) {
+        const angle = moving ? 0.29 * Math.sin(t + offset) : 0;
+        leg.rotation.z = angle;
+        leg.position.x = step + Math.sin(angle) * 1.25;
+        leg.position.y = moving ? 0.085 * Math.max(0, Math.cos(t + offset)) : 0;
+      }
+    };
+    animal.userData.home = () => {
+      animal.position.set(x, base, z);
+      animal.rotation.y = yaw;
+      animal.userData.stride(0, false);
+    };
     return (t) => {
       time = t;
       const phase = t + (white ? 0 : 4.2);

@@ -67,3 +67,15 @@ Run the regression suite with `node --test tests/*.js`. The motion and scoring h
 In Kitchen & dining, tap the glowing player on the closed fridge, or use Explore → BTS record player. The eight smaller magnets select the first eight tracks. Music keeps playing when you close the panel. Tap the current song to reopen it.
 
 Edit [src/data/bts.json](src/data/bts.json) to change the order or fill in each `src`. For example, put your licensed track at `public/audio/bts/spring-day.mp3` and set its `src` to `"/audio/bts/spring-day.mp3"`. Rebuild after editing the JSON. Files in public are accessible to anyone visiting the site. You can also use a direct HTTPS audio URL or choose a local audio file for this session without uploading it. Auto-advance skips empty paths. No BTS recordings are included.
+
+## Phone controls and two-player sessions
+
+The game starts in single player as My Love. Aryan follows her and can join her in activities. Drag the left stick, swipe the scene with a second finger to look around, and pinch to zoom. Sprint toggles running for the stick and walking routes. Tap furniture directly or open Play for larger buttons, room actions, weather and surprise hugs. The reading room still has its secret book.
+
+To play on two phones, open Play → Play together → Invite as My Love. Send the private link to Aryan, who opens it and selects Join as Aryan. Keep both tabs open. Use Meet partner to reach the same room before starting an activity. Connection → Return to solo ends the session.
+
+- The included server and Vite support a single-link invite. For a private LAN, run `npm run build` and `HOST=0.0.0.0 node server.js`, then open the computer's LAN address on port 3000 on both phones. Use the reachable LAN address when creating the invite.
+- For remote play, run `node server.js` behind an HTTPS proxy with streaming enabled for `/house-peer/`. Use one server process. Avoid logging these URLs, which include private session keys. Unused invites expire after five minutes. Sessions are in memory and end when either stream closes. Movement and shared actions pass through the server.
+- Static hosting uses WebRTC with a reply code. Paste Aryan's reply on the inviting device and tap Connect. This mode uses Google STUN. Some networks require a TURN server, configurable via `window.OUR_HOUSE_ICE` with short-lived ICE credentials. Direct pairing can reveal network addresses to the other player.
+- Shared features include movement, weather, hugs, sitting, dancing, forehead kisses, the guided horse ride, the counter picnic and balcony scenes. Other activities and saves, including wish text, letter progress, outfits, pantry and personal media, stay local. The shooting star effect is shared.
+- Run `node --test tests/*.js` for automated checks.

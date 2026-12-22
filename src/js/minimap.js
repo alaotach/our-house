@@ -94,7 +94,7 @@ export function createMinimap({ onSelectRoom }) {
     if (garden) {
       labels.push([4.9, 14.7, 'Home'], [-3.1, 7.2, 'Horses'], [-2.98, -1.9, 'Bench']);
       for (let z = -5; z < 17; z += 0.24)
-        disc(x + 1.8 * Math.sin(0.43*z) - 0.31*z + 0.45, z, 0.52, '#d3be94');
+        disc(x + 1.8 * Math.sin(0.43 * z) - 0.31 * z + 0.45, z, 0.52, '#d3be94');
     }
     for (const [left, right, top, bottom] of data.blocks) {
       const margin = museum ? 0.1 : 0.24;
@@ -107,7 +107,9 @@ export function createMinimap({ onSelectRoom }) {
         disc(x + cx, cz, 0.49, '#ffd8b2');
       } else {
         const color = garden
-          ? width > 4 ? '#906747' : '#638567'
+          ? width > 4
+            ? '#906747'
+            : '#638567'
           : tile
             ? '#76a5b5'
             : id === 'gaming'
@@ -150,13 +152,26 @@ export function createMinimap({ onSelectRoom }) {
     labels.push([(x * span) / 2, 0, x > 0 ? 'Up' : 'B1']);
   }
 
-  function update({ room, floor, onStairs, you, him, yaw = 0, layout, linked, path = [], span }) {
+  function update({
+    room,
+    floor,
+    onStairs,
+    you,
+    him,
+    apart = false,
+    yaw = 0,
+    layout,
+    linked,
+    path = [],
+    span,
+  }) {
     if (!size || !you || !him || !layout) return;
     const key = [
       room,
       onStairs,
       you.x,
       you.z,
+      apart,
       him.x,
       him.z,
       yaw,
@@ -234,7 +249,7 @@ export function createMinimap({ onSelectRoom }) {
     }
     const edge = Math.min(1, (R - 12) / Math.max(1, Math.hypot(hx, hy)));
     const near = inside(hx, hy, 12);
-    disc(hx * edge, hy * edge, near ? 7 : 5.5, '#c34067', '#fff3df', 1.7);
+    if (!apart) disc(hx * edge, hy * edge, near ? 7 : 5.5, '#c34067', '#fff3df', 1.7);
     ctx.beginPath();
     ctx.moveTo(0, -12);
     ctx.lineTo(8, 9);

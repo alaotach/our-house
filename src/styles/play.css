@@ -1,0 +1,106 @@
+#play-pad {
+  position: fixed;
+  display: flex;
+  gap: 7px;
+  bottom: 26px;
+  left: max(18px, env(safe-area-inset-left));
+  z-index: 9;
+}
+#play-pad button,
+#activities section button,
+#pairing section button,
+.letter-paper button:not(.close) {
+  background: #382022ef;
+  color: #ffe2ae;
+  border: 1px solid #bb8457;
+  border-radius: 19px;
+  min-height: 44px;
+  padding: 8px 14px;
+  touch-action: manipulation;
+  font:
+    600 14px DM,
+    sans-serif;
+}
+#play-pad #play-menu,
+#play-pad [aria-pressed='true'],
+#activities section button[aria-pressed='true'] {
+  background: #ffc884;
+  color: #321613;
+}
+:is(.dancing, .closeup, .travel, .celebrating) #play-pad,
+body:has(#couple-bar:not([hidden])) #play-pad {
+  display: none;
+}
+#activities,
+#pairing,
+.letter-paper {
+  box-sizing: border-box;
+  background: #26161a;
+  color: #ffe3bd;
+  max-height: 82dvh;
+  width: min(94vw, 445px);
+  padding: 24px;
+  border: 1px solid #a37050;
+  border-radius: 25px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#activities h3 {
+  font:
+    600 13px DM,
+    sans-serif;
+  color: #edb47e;
+  margin: 20px 0 8px;
+}
+#activities section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#activities section button {
+  white-space: normal;
+  padding: 7px;
+}
+#pairing section button {
+  margin: 5px;
+}
+#pairing textarea,
+.letter-paper textarea {
+  display: block;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: #ffe6bb;
+  color: #331d22;
+  padding: 10px;
+  min-height: 74px;
+  margin: 9px 0;
+}
+dialog.letter-paper {
+  background: linear-gradient(120deg, #fbdda5, #eeb97f);
+  color: #522633;
+  font:
+    20px/1.5 'Segoe Print',
+    'Bradley Hand',
+    cursive;
+}
+.letter-paper :is(h2, p, em, .close) {
+  color: #522633;
+}
+.star-night #world {
+  filter: brightness(0.78) saturate(1.22);
+}
+@media (pointer: coarse), (max-width: 980px) {
+  #play-pad {
+    bottom: calc(211px + env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+  }
+}
+@media (max-height: 500px) {
+  #play-pad {
+    bottom: 115px;
+  }
+}
