@@ -1,3 +1,4 @@
+import { bank, track, crossing } from './downs.js';
 import { road, shore, terrain, landmarks } from './land.js';
 import { plantWisteria, pathX } from './wisteria.js';
 import { addHorses } from './pasture.js';
@@ -10,6 +11,9 @@ function smooth(v) {
   return v * v * (3 - 2 * v);
 }
 export function elevation(x, z) {
+  return crossing(x, z) ? 1.04 : groundHeight(x, z);
+}
+function groundHeight(x, z) {
   const blend = smooth(Math.max(abs(x) - 5, z - 2) / 7);
   const raw =
     blend *
@@ -219,7 +223,14 @@ export function buildValley({
       r = span(14, 140),
       x = r * sin(a),
       z = r * cos(a);
-    if (road(x, z) < 3.6 || shore(x, z) < 1.34 || (Math.abs(x) < 13 && z > -12 && z < 24)) continue;
+    if (
+      bank(x, z) < 3 ||
+      track(x, z) < 1.46 ||
+      road(x, z) < 3.6 ||
+      shore(x, z) < 1.34 ||
+      (Math.abs(x) < 13 && z > -12 && z < 24)
+    )
+      continue;
     if (
       r < 109 &&
       (sin(0.15 * x) + cos(0.16 * z) + sin(0.09 * (z + x)) < 0.11 || (Math.abs(x) > 43 && Math.abs(z) < 22))
@@ -260,6 +271,7 @@ export function buildValley({
   const trail = (x, z) =>
     Math.max(
       smooth((hypot(x, z) - 6) / 6) * smooth((2.52 - road(x, z)) * 0.86),
+      smooth((0.32 - abs(track(x, z) - 1)) * 10),
       original(x, z),
       smooth(z + 4.12) * smooth(11 - z) * smooth(1.68 - abs(x - pathX(z))),
       smooth(x - 1) * smooth(8.4 - x) * smooth(1.2 - abs(z - 8.94 + 0.32 * sin(x))),
@@ -295,7 +307,7 @@ export function buildValley({
       const x = axis(k - count / 2),
         z = axis(j - count / 2),
         n = ground.length / 3;
-      ground.push(x, elevation(x, z) - 0.024, z);
+      ground.push(x, groundHeight(x, z) - 0.024, z);
       gc.push(...tint(x, z).toArray());
       if (j && k) gi.push(n - count - 2, n - 1, n, n, n - count - 1, n - count - 2);
     }

@@ -1,3 +1,4 @@
+import { ponds, bridges, bend, bank, crossing, track, landscape, buildDowns } from './downs.js';
 const { sin, cos, abs, hypot, max, min, PI } = Math;
 export const radius = 112;
 export const places = [
@@ -5,6 +6,9 @@ export const places = [
   ['Mirror Lake', 0, -62],
   ['Sunflower Mill', 64, 0],
   ['Ember Camp', 0, 64],
+  ['Race field', -35, 20],
+  ['Willow Lake', 24, -57],
+  ['Reed Lake', 24, 57],
   ['High Pass', -64, 0],
 ];
 export const circuit = Array.from({ length: 40 }, (_, i) => [
@@ -40,9 +44,11 @@ export function terrain(x, z, base) {
     [0, 70, 2.2],
   ])
     h += (y - h) * smooth((15 - hypot(x - cx, z - cz)) / 8);
-  return base + (h - base) * smooth((d - 19) / 16);
+  return landscape(x, z, base + (h - base) * smooth((d - 19) / 16), smooth);
 }
 export function area(x, z) {
+  if (track(x, z) < 1.35) return 'Race field';
+  if (bank(x, z) < 5 && abs(z) < 48) return 'Willow River';
   for (const [name, u, v] of places.slice(1)) if (hypot(x - u, z - v) < 17) return name;
   if (shore(x, z) < 1.8) return 'Mirror Lake';
   if (hypot(x, z) < 21) return x > 4.8 && x < 11 && z < 9.2 && z > -5 ? 'Wisteria Garden' : 'Misty meadow';
@@ -51,6 +57,7 @@ export function area(x, z) {
 export function passable(x, z) {
   return (
     hypot(x, z) <= radius &&
+    (bank(x, z) > 0.42 || crossing(x, z)) &&
     shore(x, z) > 1.03 &&
     hypot(x - 71, z) > 3.5 &&
     hypot(x, z - 70) > 1.75 &&
@@ -124,6 +131,7 @@ export function routeTo(p, dest, valid) {
   return [];
 }
 export function landmarks({ root, group, box, ball, flat, plane, glow, span, batch, Color, elevation }) {
+  const updateDowns = buildDowns({ root, box, ball, flat, group, batch, span });
   const fixed = (x, z) => group(root, x, elevation(x, z), z);
   const timber = 0x59382b,
     brass = 0xefad51;
@@ -226,6 +234,7 @@ export function landmarks({ root, group, box, ball, flat, plane, glow, span, bat
   }
   batch(root, pos, null, rgb).raycast = () => {};
   return (t) => {
+    updateDowns(t);
     sails.rotation.x = t * 0.31;
     flames.scale.y = 0.9 + 0.19 * sin(t * 11) + 0.12 * sin(t * 19);
     waves.forEach((w, i) => (w.scale.x = 0.84 + 0.66 * sin(t * 1.4 + i)));
@@ -246,6 +255,19 @@ export function drawValley(ctx, riders) {
   ctx.ellipse(0, -81, 21, 15, 0, 0, PI * 2);
   ctx.fillStyle = '#589fb6';
   ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-35, 31, 16, 11, 0, 0, 2 * PI);
+  ctx.strokeStyle = '#ca905c';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  for (const [z, r] of ponds) dot(32, z, r, '#589fb6');
+  ctx.beginPath();
+  for (let z = -72; z <= 72; z++) ctx.lineTo(bend(z), z);
+  ctx.strokeStyle = '#589fb6';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = '#946340';
+  for (const z of bridges) ctx.fillRect(26, z - 2.5, 12, 5);
   ctx.beginPath();
   ctx.arc(0, 0, 64, 0, PI * 2);
   for (let i = -64; i <= 64; i++) ctx[i === -64 ? 'moveTo' : 'lineTo'](i, 1.8 * sin(i * 0.12));

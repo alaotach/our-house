@@ -1,3 +1,4 @@
+import {lift} from './downs.js';
 import {passable,area} from './land.js';
 import {ride} from './riding.js';
 import {christmas} from './christmas.js';
@@ -5444,6 +5445,7 @@ function df(i) {
     }
   }
   Be?.scene?.pose(t,li,Be,ie.aspect<.85);
+  const restoreLeaps=applyLeaps(t);
   (nh(),
     apart && !Be && !te && (wn.root.visible=false,tt("tag").hidden=true),
     kt === "museum" && (mr.flicker(li, ie), (ie.position.z < 1 || te === "sit") && lf(li - $c)),
@@ -5473,6 +5475,7 @@ function df(i) {
       }),
     window.__OUR_HOUSE_MIRRORS__?.render(is, Ii, ie),
     is.render(Ii, ie));
+  restoreLeaps();
 }
 var pf;
 function _r(i) {
@@ -5586,7 +5589,8 @@ const net=together({
    try{
      if(name==="weather"){setWeather(id);return}
      if(room!==kt||busy())return;
-     if(name==="exit"&&Be?.key===id&&Object.hasOwn(titles,id))$r();
+     if(name==="jump" && !Be && !te)airtime[1]=.66;
+     if(name==="exit" &&Be?.key===id&&Object.hasOwn(titles,id))$r();
      if(name==="perform"&&Be?.scene?.perform&&Object.hasOwn(titles,Be.key))Be.scene.perform(id);
      if(Be||document.querySelector("dialog[open]"))return;
      if(name==="moment"&&Object.hasOwn(titles,id)&&(!destinations[id]||destinations[id]===kt))eh(id);
@@ -5625,7 +5629,37 @@ tt("full").onclick = () => {
     () => Kn("Fullscreen is unavailable in this window."),
   );
 };
+const jumpButton=document.createElement("button"),airtime=[0,0];
+jumpButton.id="playerJump";jumpButton.textContent="Jump";jumpButton.hidden=true;
+document.body.append(jumpButton);
+function canLeap(){return !Be&&!te&&!busy()&&!document.querySelector('dialog[open]')}
+jumpButton.onclick=()=>{
+ if(canLeap()&&!airtime[0]){airtime[0]=.66;broadcast("jump","hop")}
+}
+function applyLeaps(dt){
+ jumpButton.hidden=!canLeap()
+ const restore=[]
+ for(const [i,actor] of [Dn,wn].entries()){
+   if(jumpButton.hidden)airtime[i]=0
+   if(!airtime[i])continue
+   airtime[i]=Math.max(0,airtime[i]-dt)
+   const h=lift(airtime[i],.66),pos=actor.root.position,y=pos.y
+   pos.y+=.76*h
+   restore.push(()=>pos.y=y)
+   for(const l of actor.rig.limbs){
+     const hip=l.hip.rotation.x,knee=l.knee.rotation.x
+     l.hip.rotation.x-=h*(.62+.12*l.s);l.knee.rotation.x+=h*1.02
+     restore.push(()=>{l.hip.rotation.x=hip;l.knee.rotation.x=knee})
+   }
+   if(!airtime[i])$i("foot",.35,.9)
+ }
+ return ()=>restore.forEach(f=>f())
+}
 addEventListener("keydown", (i) => {
+ if(i.code==="Space"&&canLeap()&&!i.target.matches?.("input,textarea,select,[contenteditable]")){
+   i.preventDefault();if(!i.repeat)jumpButton.click();return
+ }
+
   let t = i.key.toLowerCase();
   if (document.querySelector("dialog[open]")) {
     tt("viewer").open &&

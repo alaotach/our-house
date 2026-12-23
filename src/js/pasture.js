@@ -164,14 +164,14 @@ export function addHorses({ root, group, batch, ball, lit, shadow, block, action
       notify('The ' + id + ' horse looks up at you.');
     });
     block(x, z, 2.23, 0.73);
-    animal.userData.stride = (t, moving) => {
+    animal.userData.stride = (t, moving, jump = 0) => {
       neck.rotation.z = -0.2 + 0.06 * Math.sin(t);
       head.rotation.z = -0.88;
       for (const { leg, step, offset } of legs) {
         const angle = moving ? 0.29 * Math.sin(t + offset) : 0;
-        leg.rotation.z = angle;
+        leg.rotation.z = angle * (1 - jump) + Math.sign(step) * jump * 0.56;
         leg.position.x = step + Math.sin(angle) * 1.25;
-        leg.position.y = moving ? 0.085 * Math.max(0, Math.cos(t + offset)) : 0;
+        leg.position.y = jump * 0.21 + (moving ? 0.085 * Math.max(0, Math.cos(t + offset)) : 0);
       }
     };
     animal.userData.home = () => {

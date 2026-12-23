@@ -163,3 +163,14 @@ body.riding #joystick i{width:43px;height:43px;border-radius:50%;background:#ffe
 .rideNav canvas{width:min(215px,50vw);justify-self:center;grid-column:1/-1}
 .rideNav section button:last-child{grid-column:1/-1}
 @media(max-height:540px){.rideNav canvas{display:none}.rideNav section:not([hidden]){max-height:50dvh}}
+#playerJump{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:21;border-radius:50%;width:60px;height:60px;background:#321f30df;color:#ffe3ab;border:1px solid #ffc882;font:600 14px DM,sans-serif;touch-action:manipulation}
+body.riding #playerJump{display:none}
+#riding #horseJump,#riding #race{background:#5c3b26}
+#riding #horseJump.cue{background:#ffcf78;color:#271622;box-shadow:0 0 22px #ffc677bb}
+#riding button:disabled{opacity:.43}
+@media(max-height:460px){.rideButtons{grid-template-columns:repeat(4,1fr);width:min(410px,calc(100vw - 146px))}.rideButtons button{padding:3px}}
+#riding.racing button:disabled{display:none}
+#riding.racing .rideButtons{grid-template-columns:1fr 1fr;width:min(240px,58vw)}
+#riding.racing #horseJump{min-height:64px;font-size:17px}
+#riding.racing .rideNav{top:calc(90px + env(safe-area-inset-top))}
+#riding.racing .rideNav span{background:#24131b9c}

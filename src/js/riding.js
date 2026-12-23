@@ -1,3 +1,4 @@
+import { racer, lane, lift, duration, tickRace } from './downs.js';
 import { drawValley, circuit, places, passable, area, routeTo, cameraBlock } from './land.js';
 import { elevation } from './valley.js';
 import { reach } from './choreography.js';
@@ -101,7 +102,7 @@ export function ride({
   const riders = [
     { x: -2.03, z: 5.12 },
     { x: -3.71, z: 5.9 },
-  ].map((p) => ({ ...p, yaw: PI, v: 0, phase: 0 }));
+  ].map((p) => ({ ...p, yaw: PI, v: 0, phase: 0, air: 0 }));
   actors.forEach(({ root }, i) => {
     const { x, z } = root.position;
     if (hypot(x, z) > 12 && clearTrail(x, z)) Object.assign(riders[i], { x, z, yaw: root.rotation.y });
@@ -140,7 +141,7 @@ export function ride({
   const hud = document.createElement('div');
   hud.id = 'riding';
   hud.innerHTML =
-    '<div class="trailInfo"><strong></strong><span></span></div><div class="rideButtons"><button id="gait"></button><button id="autoride">Trail ride</button><button id="mount"></button><button id="rideView">Camera</button><button id="halt">Stop</button><button id="offHorse">Dismount</button></div>';
+    '<div class="trailInfo"><strong></strong><span></span></div><div class="rideButtons"><button id="gait"></button><button id="autoride">Trail ride</button><button id="mount"></button><button id="rideView">Camera</button><button id="halt">Stop</button><button id="offHorse">Dismount</button><button id="race">Race</button><button id="horseJump">Jump</button></div>';
   document.body.append(hud);
   document.body.classList.add('riding');
   const [gait, auto, mount, cam, halt, off] = hud.querySelectorAll('button');
@@ -219,6 +220,113 @@ export function ride({
   cam.onclick = () => {
     view = (view + 1) % 3;
   };
+  let match = null;
+  const raceBtn = hud.querySelector('#race'),
+    jump = hud.querySelector('#horseJump');
+  function endRace() {
+    if (!match) return;
+    match = null;
+    hud.classList.remove('racing');
+    raceBtn.textContent = 'Race';
+    for (const b of [mapBtn, auto, gait, halt, mount]) b.disabled = false;
+    stop();
+    show();
+  }
+  function startRace() {
+    if (match) return;
+    const start = lane(0, me);
+    navigate('Race field', start.x, start.z);
+    if (!guide) return;
+    pace = 2;
+    show();
+    hud.classList.add('racing');
+    match = { approach: true, ready: !online, clock: -3, run: [racer(), racer()] };
+    raceBtn.textContent = 'Quit race';
+    for (const b of [mapBtn, auto, gait, halt, mount]) b.disabled = true;
+    hint.textContent = 'Riding to the start';
+  }
+  raceBtn.onclick = () => {
+    if (match) {
+      if (online) send('race-end');
+      endRace();
+    } else {
+      startRace();
+      if (match && online) send('race-start');
+    }
+  };
+  jump.onclick = () => {
+    if (match && (match.approach || match.clock < 0 || match.run[me].finish)) return;
+    const runner = match ? match.run[me] : self;
+    if (runner.air > 0) return;
+    runner.air = duration;
+    if (online) send('jump');
+    sound('step', 0.35, 1.3);
+  };
+  function runRace(dt) {
+    const m = match;
+    if (m.ready) m.clock += dt;
+    const mine = m.run[me],
+      rival = m.run[1 - me];
+    riders.forEach((p, i) => {
+      const state = m.run[i];
+      if (i !== me && online) {
+        if (remote) {
+          const k = 1 - Math.exp(-18 * dt);
+          p.x += (remote.x - p.x) * k;
+          p.z += (remote.z - p.z) * k;
+          p.yaw += turn(p.yaw, remote.yaw) * k;
+          p.v = remote.v;
+        }
+        return;
+      }
+      tickRace(state, dt, m.clock, i !== me);
+      Object.assign(p, lane(state.progress, i), {
+        air: state.air,
+        v: m.clock < 0 || state.finish ? 0 : state.penalty ? 2 : 7.6,
+      });
+    });
+    if (online && elapsed - last > 0.07) {
+      send('r:' + [self.x, self.z, self.yaw, self.v].map((n) => n.toFixed(4)).join(','));
+      last = elapsed;
+    }
+    if (online && mine.finish && !m.reported) {
+      send('finish:' + mine.finish);
+      m.reported = true;
+    }
+    if (mine.finish && rival.finish) raceBtn.textContent = 'Done';
+  }
+  function raceDisplay() {
+    const { clock, run, ready } = match,
+      a = run[me],
+      b = run[1 - me];
+    const until = (0.125 + a.gate * 0.25 - a.progress) * 12;
+    const result =
+      Math.abs(a.finish - b.finish) < 0.01 ? 'Tie' : a.finish < b.finish ? 'You won!' : 'Second place';
+    title.textContent = !ready
+      ? 'Waiting for partner'
+      : clock < 0
+        ? 'Ready · ' + Math.ceil(-clock)
+        : a.finish
+          ? b.finish
+            ? result
+            : 'Finished'
+          : 'Lap ' + (a.progress < 1 ? '1' : '2') + ' / 2 · ' + clock.toFixed(1) + ' s';
+    hint.textContent = a.finish
+      ? a.finish.toFixed(2) + ' s · ' + (b.finish ? b.finish.toFixed(2) + ' s' : 'Waiting for finish')
+      : clock < 0
+        ? 'Auto gallop · Jump at each striped rail'
+        : a.cleared +
+          ' / 8 cleared · ' +
+          (a.penalty
+            ? 'Missed rail'
+            : a.gate === 8
+              ? 'Home stretch'
+              : until < 0.73
+                ? 'Jump now!'
+                : 'Rail in ' + until.toFixed(1) + ' s');
+    jump.classList.toggle('cue', !a.finish && clock >= 0 && until < 0.73 && a.gate < 8);
+    readout.textContent = 'Willow Downs';
+  }
   halt.onclick = stop;
   off.onclick = exit;
   show();
@@ -230,25 +338,38 @@ export function ride({
         keys.add(k);
         e.preventDefault();
       }
-      if (k === ' ' && e.target === document.body) {
+      if (k === ' ' && !document.querySelector('dialog[open]')) {
         e.preventDefault();
-        stop();
+        if (!e.repeat) jump.click();
       }
       if (!e.repeat && k === 'c') cam.click();
     },
     { signal: events.signal },
   );
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal: events.signal });
-  window.addEventListener('blur', stop, { signal: events.signal });
+  window.addEventListener(
+    'blur',
+    () => {
+      keys.clear();
+      reset();
+      if (!match) stop();
+    },
+    { signal: events.signal },
+  );
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
   let face = null,
     detour = [],
     reroute = 0;
   function update(dt) {
+    for (const p of riders) p.air = Math.max(0, (p.air || 0) - dt);
+    if (match && !match.approach) {
+      runRace(dt);
+      return;
+    }
     const [sx, sy] = stick();
     let steer = sx + down('d', 'arrowright') - down('a', 'arrowleft'),
       gas = -sy + down('w', 'arrowup') - down('s', 'arrowdown');
-    if (abs(gas) + abs(steer) > 0.08) manual();
+    if (!match && abs(gas) + abs(steer) > 0.08) manual();
     if (guide) {
       const [x, z] = route[waypoint],
         error = turn(self.yaw, atan2(x - self.x, z - self.z));
@@ -257,6 +378,11 @@ export function ride({
         if (loop) waypoint = route.length - circuit.length;
         else {
           stop();
+          if (match) {
+            match.approach = false;
+            if (online) send('race-ready');
+            return;
+          }
           face = destination === 'Home' ? atan2(4.9 - self.x, 14.7 - self.z) : atan2(x, z);
           hint.textContent = 'Arrived · ' + destination;
           return;
@@ -266,7 +392,14 @@ export function ride({
       gas = Math.min(1, dist * 0.21) * Math.max(0, cos(error * 1.22));
     }
     if (face !== null) steer = -turn(self.yaw, face) * 1.7;
-    const dist = advance(self, gas, steer, keys.has('shift') ? speeds[2] : speeds[pace], dt, other);
+    const dist = advance(
+      self,
+      gas,
+      steer,
+      keys.has('shift') ? speeds[2] : speeds[pace],
+      dt,
+      match || (!online && guide) ? null : other,
+    );
     steps += dist;
     if (steps > 0.74) {
       steps -= 0.74;
@@ -319,6 +452,14 @@ export function ride({
   return {
     perform(id) {
       if (online) {
+        if (id === 'jump' && !other.air) other.air = duration;
+        if (id === 'race-start') startRace();
+        if (id === 'race-end') endRace();
+        if (id === 'race-ready' && match) match.ready = true;
+        if (match && id.startsWith('finish:')) {
+          const n = Number(id.slice(7));
+          if (n >= 23.9 && n < 40) match.run[1 - me].finish = n;
+        }
         const v = decodeRide(id);
         if (v) remote = v;
       }
@@ -332,7 +473,8 @@ export function ride({
         const speed = abs(p.v),
           moving = speed > 0.045;
         p.phase += dt * (moving ? 3.3 + speed * 1.65 : 0);
-        const y = elevation(p.x, p.z),
+        const height = lift(p.air || 0),
+          y = elevation(p.x, p.z) + height * 1.15,
           dx = sin(p.yaw) * 0.6,
           dz = cos(p.yaw) * 0.6;
         const pitch = limit(
@@ -340,12 +482,12 @@ export function ride({
           0.3,
         );
         animal.position.set(p.x, y, p.z);
-        animal.rotation.set(0, p.yaw - PI / 2, pitch, 'YXZ');
-        animal.userData.stride(p.phase, moving);
+        animal.rotation.set(0, p.yaw - PI / 2, pitch + height * (p.air / duration - 0.5) * 0.7, 'YXZ');
+        animal.userData.stride(p.phase, moving, height);
         const bounce = moving ? 0.034 * sin(p.phase * 2) : 0.005 * sin(time * 2);
         root.position.set(p.x - 0.12 * sin(p.yaw), y + 1.065 + bounce, p.z - 0.12 * cos(p.yaw));
         root.rotation.set(0, p.yaw, 0);
-        rig.chest.rotation.x = 0.135 + 0.045 * speed + bounce;
+        rig.chest.rotation.x = 0.135 + 0.045 * speed + bounce + height * 0.22;
         for (const l of rig.limbs) {
           l.hip.rotation.set(-1.13, 0, l.s * 0.63);
           l.knee.rotation.x = 1.45;
@@ -369,6 +511,8 @@ export function ride({
         ' · ' +
         Math.round(hypot(gx - self.x, gz - self.z)) +
         ' m';
+      if (match && !match.approach) raceDisplay();
+      else jump.classList.remove('cue');
       camera += turn(camera, self.yaw) * (1 - Math.exp(-dt * 6));
       const a = camera + [PI, 1.45, 0.08][view],
         dist = mobile ? 5.2 : 5.9;
