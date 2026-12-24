@@ -5785,11 +5785,41 @@ function updateLife(dt,speed){
     if(id==="kiss")eh(id);else en(id);
   }
 }
-document.fullscreenEnabled || (tt("full").hidden = !0);
+const fsRoot = document.documentElement;
+const fsRequest = () => (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen)?.call(fsRoot, { navigationUI: "hide" });
+const fsExit = () => (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+const fsActive = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen);
+if (!fsSupported) tt("full").hidden = !0;
+const syncFsState = () => {
+  const on = fsActive();
+  tt("full").setAttribute("aria-pressed", String(on));
+  tt("full").title = on ? "Exit fullscreen" : "Fullscreen";
+  tt("full").setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+  if (!on) screen.orientation?.unlock?.();
+};
+document.addEventListener("fullscreenchange", syncFsState);
+document.addEventListener("webkitfullscreenchange", syncFsState);
+window.__enterFullscreen__ = () => {
+  if (!fsSupported || fsActive()) return;
+  Promise.resolve(fsRequest()).then(() => {
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      screen.orientation?.lock?.("landscape")?.catch(() => {});
+    }
+  }).catch(() => {});
+};
 tt("full").onclick = () => {
-  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
-    () => Kn("Fullscreen is unavailable in this window."),
-  );
+  if (fsActive()) {
+    Promise.resolve(fsExit()).catch(() => {});
+  } else {
+    Promise.resolve(fsRequest())
+      .then(() => {
+        if (window.matchMedia("(pointer: coarse)").matches) {
+          screen.orientation?.lock?.("landscape")?.catch(() => {});
+        }
+      })
+      .catch(() => Kn("Fullscreen is unavailable in this window."));
+  }
 };
 const jumpButton=document.createElement("button"),airtime=[0,0];
 jumpButton.id="playerJump";jumpButton.textContent="Jump";jumpButton.hidden=true;

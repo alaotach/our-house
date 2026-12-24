@@ -114,7 +114,12 @@ export function mountScrapbookIntro(gift) {
     setTimeout(() => overlay.remove(), 920);
   }
 
-  enterBtn.onclick = dismiss;
+  enterBtn.onclick = () => {
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      window.__enterFullscreen__?.();
+    }
+    dismiss();
+  };
   overlay.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === 'Escape') dismiss();
   });
