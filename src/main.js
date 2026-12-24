@@ -1,5 +1,6 @@
 import './styles/main.css';
 import { startOurHouse } from './js/app.js';
+import { mountScrapbookIntro } from './js/intro.js';
 
 async function loadGiftConfig() {
   try {
@@ -13,7 +14,9 @@ async function loadGiftConfig() {
 }
 
 async function boot() {
-  window.__OUR_HOUSE_GIFT__ = await loadGiftConfig();
+  const gift = await loadGiftConfig();
+  window.__OUR_HOUSE_GIFT__ = gift;
+  mountScrapbookIntro(gift);
   startOurHouse();
 }
 

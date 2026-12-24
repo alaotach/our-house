@@ -20,6 +20,10 @@ import { createStage } from "./choreography.js";
 import { bindLook } from "./look.js";
 import { stopBirthdaySong } from "./sounds.js";
 import { createMirrorSystem } from "./mirror.js";
+import { openAsciiBouquet } from "./bouquet.js";
+import { openLanguageOfLove } from "./languageOfLove.js";
+import { openButterflyEffect } from "./butterflyEffect.js";
+import { openGiftExperience } from "./giftsCollection.js";
 import { HER_OUTFITS, ARYAN_OUTFITS, applyOutfit } from "./outfits.js";
 import { buildStyledDoor } from "./doors.js";
 import { buildRainShower } from "./bath.js";
@@ -5697,7 +5701,24 @@ function setWeather(id){
 function visitRoom(id){
   if(Object.hasOwn(Yn,id) && id!==kt)Ps(id);
 }
+const __GIFT_EXPS__ = new Set(["moon","asciiPortrait","heartMachine","snowGlobe","aquarium","newspaper","redThread","mangoFactory","bouquetBuilder","treasury"]);
 function playMoment(id){
+  if(id==="bouquet"){
+    openAsciiBouquet({ recipient: pe.to || "My Love" });
+    return;
+  }
+  if(id==="languageOfLove"){
+    openLanguageOfLove({ recipient: pe.to || "My Love" });
+    return;
+  }
+  if(id==="butterflyEffect"){
+    openButterflyEffect();
+    return;
+  }
+  if(__GIFT_EXPS__.has(id)){
+    openGiftExperience(id, { onOpenAsciiBouquet: () => openAsciiBouquet({ recipient: pe.to || "My Love" }) });
+    return;
+  }
   if(id!=="christmas"&&id!=="wisteria"&&!Object.hasOwn(titles,id))return;
   const room=destinations[id];
   if(room&&room!==kt){
