@@ -70,7 +70,7 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
     body.innerHTML = `
       <div class="gm-cert">
         <div class="gm-cert-kicker">OFFICIAL LUNAR CERTIFICATE</div>
-        <img src="/images/gifts/moon-2007-12-25.png" alt="Moon on 25 December 2007" class="gm-moon-img" />
+        <img src="./images/gifts/moon-2007-12-25.png" alt="Moon on 25 December 2007" class="gm-moon-img" />
         <h3>25 December 2007</h3>
         <p class="gm-moon-phase">Waning Gibbous · 97% Illuminated</p>
         <p class="gm-cert-copy">This certifies that the moon shining above the earth on the exact night <strong>Kritika</strong> was born belongs forever to her — a quiet reminder that even the sky looked a little brighter the day you arrived.</p>
@@ -114,7 +114,7 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
         pre.appendChild(rowEl);
       }
     }
-    fetch('/data/kritika-ascii.json')
+    fetch('./data/kritika-ascii.json')
       .then((r) => r.json())
       .then((j) => {
         data = j;

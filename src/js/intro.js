@@ -41,7 +41,7 @@ export function mountScrapbookIntro(gift) {
 
   const fromName = gift?.from || 'Aryan';
   const toName = gift?.to || 'My Love';
-  const photoUrl = (gift?.pics && gift.pics[0]) || '/images/gallery/photo-01.webp';
+  const photoUrl = (gift?.pics && gift.pics[0]) || './images/gallery/photo-01.webp';
 
   const overlay = document.createElement('div');
   overlay.id = 'scrapbook-intro';

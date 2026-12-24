@@ -21,7 +21,7 @@
     "title": "Euphoria",
     "album": "Love Yourself 結 Answer",
     "color": "#fac972",
-    "src": "/audio/bts/euphoria.mp3"
+    "src": "./audio/bts/euphoria.mp3"
   },
   {
     "title": "Still With You",
@@ -51,13 +51,13 @@
     "title": "Butter",
     "album": "Butter",
     "color": "#ffd35a",
-    "src": "/audio/bts/butter.mp3"
+    "src": "./audio/bts/butter.mp3"
   },
   {
     "title": "Dynamite",
     "album": "BE",
     "color": "#ff996e",
-    "src": "/audio/bts/dynamite.mp3"
+    "src": "./audio/bts/dynamite.mp3"
   },
   {
     "title": "Black Swan",
@@ -165,90 +165,90 @@
     "title": "SWIM",
     "album": "Single",
     "color": "#68b5d8",
-    "src": "/audio/bts/swim.mp3"
+    "src": "./audio/bts/swim.mp3"
   },
   {
     "title": "Love Yourself In 8 Minutes",
     "album": "Medley",
     "color": "#d98ca8",
-    "src": "/audio/bts/love-yourself-8min.mp3"
+    "src": "./audio/bts/love-yourself-8min.mp3"
   },
   {
     "title": "Aliens",
     "album": "BTS • 2026",
     "color": "#7cb89a",
-    "src": "/audio/bts/aliens.mp3"
+    "src": "./audio/bts/aliens.mp3"
   },
   {
     "title": "Body To Body",
     "album": "BTS • 2026",
     "color": "#c97b8a",
-    "src": "/audio/bts/body-to-body.mp3"
+    "src": "./audio/bts/body-to-body.mp3"
   },
   {
     "title": "FYA",
     "album": "BTS • 2026",
     "color": "#f0a06e",
-    "src": "/audio/bts/fya.mp3"
+    "src": "./audio/bts/fya.mp3"
   },
   {
     "title": "Hooligan",
     "album": "BTS • 2026",
     "color": "#8d7dc7",
-    "src": "/audio/bts/hooligan.mp3"
+    "src": "./audio/bts/hooligan.mp3"
   },
   {
     "title": "Into the Sun",
     "album": "BTS • 2026",
     "color": "#f4be5e",
-    "src": "/audio/bts/into-the-sun.mp3"
+    "src": "./audio/bts/into-the-sun.mp3"
   },
   {
     "title": "Like Animals",
     "album": "BTS • 2026",
     "color": "#b86b6b",
-    "src": "/audio/bts/like-animals.mp3"
+    "src": "./audio/bts/like-animals.mp3"
   },
   {
     "title": "Normal",
     "album": "BTS • 2026",
     "color": "#7f9ec4",
-    "src": "/audio/bts/normal.mp3"
+    "src": "./audio/bts/normal.mp3"
   },
   {
     "title": "One More Night",
     "album": "BTS • 2026",
     "color": "#6f7db8",
-    "src": "/audio/bts/one-more-night.mp3"
+    "src": "./audio/bts/one-more-night.mp3"
   },
   {
     "title": "Please",
     "album": "BTS • 2026",
     "color": "#d68fb3",
-    "src": "/audio/bts/please.mp3"
+    "src": "./audio/bts/please.mp3"
   },
   {
     "title": "They Don’t Know ’bout Us",
     "album": "BTS • 2026",
     "color": "#9ab5c9",
-    "src": "/audio/bts/they-dont-know-bout-us.mp3"
+    "src": "./audio/bts/they-dont-know-bout-us.mp3"
   },
   {
     "title": "Young Forever",
     "album": "The Most Beautiful Moment in Life",
     "color": "#86c4b0",
-    "src": "/audio/bts/young-forever.mp3"
+    "src": "./audio/bts/young-forever.mp3"
   },
   {
     "title": "Serendipity",
     "album": "Love Yourself 承 Her",
     "color": "#f2c68f",
-    "src": "/audio/bts/serendipity.mp3"
+    "src": "./audio/bts/serendipity.mp3"
   },
   {
     "title": "Merry Go Round",
     "album": "Bonus",
     "color": "#e69fb5",
-    "src": "/audio/bts/merry-go-round.mp3"
+    "src": "./audio/bts/merry-go-round.mp3"
   }
 ]

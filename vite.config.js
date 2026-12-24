@@ -2,6 +2,7 @@ import { createRelay } from './relay.js';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  base: './',
   plugins: [
     {
       name: 'house-peer',
