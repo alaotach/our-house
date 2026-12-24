@@ -16,6 +16,22 @@ async function loadGiftConfig() {
 async function boot() {
   const gift = await loadGiftConfig();
   window.__OUR_HOUSE_GIFT__ = gift;
+  const rp = document.getElementById('rotate-prompt');
+  const rpBtn = document.getElementById('rp-dismiss');
+  if (rp && rpBtn) {
+    rpBtn.onclick = () => {
+      document.body.classList.add('rp-dismissed');
+      rp.hidden = true;
+    };
+    const syncRotate = () => {
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 820;
+      rp.hidden = !(coarse && portrait && !document.body.classList.contains('rp-dismissed'));
+    };
+    window.addEventListener('resize', syncRotate);
+    window.addEventListener('orientationchange', syncRotate);
+    syncRotate();
+  }
   mountScrapbookIntro(gift);
   startOurHouse();
 }

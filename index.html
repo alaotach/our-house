@@ -44,6 +44,14 @@
 <button class="primary" id="back">Back to the house</button></dialog>
 <dialog id="panel"><button class="close" aria-label="Close" data-icon="x"></button><div id="inside"></div></dialog><div id="peekframe" hidden></div><div id="detail" hidden><div id="detailText"></div><button id="exitDetail">Back</button></div><div id="notice" role="status" hidden></div>
 <div id="loader"><h1>Our House</h1><div>From <em id="sender"></em> &nbsp; | &nbsp; To <em id="recipient"></em></div><div class="bar"><div></div></div><small>Turning on the lights</small></div>
+<div id="rotate-prompt" hidden role="dialog" aria-label="Rotate device to landscape">
+  <div class="rp-card">
+    <div class="rp-phone" aria-hidden="true"><i></i></div>
+    <h2>Rotate to landscape</h2>
+    <p>Turn your phone sideways for the best view and full thumb controls.</p>
+    <button type="button" id="rp-dismiss">Continue anyway</button>
+  </div>
+</div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
