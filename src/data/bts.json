@@ -1,29 +1,254 @@
 [
-  {"title":"Spring Day","album":"You Never Walk Alone","color":"#e594a4","src":""},
-  {"title":"Magic Shop","album":"Love Yourself 轉 Tear","color":"#af8cf5","src":""},
-  {"title":"Mikrokosmos","album":"Map of the Soul • Persona","color":"#7bb1ea","src":""},
-  {"title":"Euphoria","album":"Love Yourself 結 Answer","color":"#fac972","src":""},
-  {"title":"Still With You","album":"Jung Kook","color":"#698fc3","src":""},
-  {"title":"The Truth Untold","album":"Love Yourself 轉 Tear","color":"#cf817f","src":""},
-  {"title":"Boy With Luv","album":"Map of the Soul • Persona","color":"#fb9ccb","src":""},
-  {"title":"Life Goes On","album":"BE","color":"#93c7b6","src":""},
-  {"title":"Butter","album":"Butter","color":"#ffd35a","src":""},
-  {"title":"Dynamite","album":"BE","color":"#ff996e","src":""},
-  {"title":"Black Swan","album":"Map of the Soul • 7","color":"#999acc","src":""},
-  {"title":"Blood Sweat & Tears","album":"Wings","color":"#c59bb5","src":""},
-  {"title":"Fake Love","album":"Love Yourself 轉 Tear","color":"#ca647f","src":""},
-  {"title":"DNA","album":"Love Yourself 承 Her","color":"#8cbcd6","src":""},
-  {"title":"I Need U","album":"The Most Beautiful Moment in Life • 1","color":"#edb59b","src":""},
-  {"title":"Run","album":"The Most Beautiful Moment in Life • 2","color":"#7fb9a6","src":""},
-  {"title":"Save Me","album":"Young Forever","color":"#c398de","src":""},
-  {"title":"Butterfly","album":"The Most Beautiful Moment in Life • 2","color":"#b0d6fa","src":""},
-  {"title":"Love Maze","album":"Love Yourself 轉 Tear","color":"#df8997","src":""},
-  {"title":"00:00 (Zero O’Clock)","album":"Map of the Soul • 7","color":"#b98cd1","src":""},
-  {"title":"Blue & Grey","album":"BE","color":"#8daec2","src":""},
-  {"title":"Make It Right","album":"Map of the Soul • Persona","color":"#db80a8","src":""},
-  {"title":"Permission to Dance","album":"Butter","color":"#fda653","src":""},
-  {"title":"Yet To Come","album":"Proof","color":"#8ab9da","src":""},
-  {"title":"For Youth","album":"Proof","color":"#ccadfb","src":""},
-  {"title":"Take Two","album":"Take Two","color":"#929cf7","src":""},
-  {"title":"We Are Bulletproof • The Eternal","album":"Map of the Soul • 7","color":"#bb94dc","src":""}
+  {
+    "title": "Spring Day",
+    "album": "You Never Walk Alone",
+    "color": "#e594a4",
+    "src": ""
+  },
+  {
+    "title": "Magic Shop",
+    "album": "Love Yourself 轉 Tear",
+    "color": "#af8cf5",
+    "src": ""
+  },
+  {
+    "title": "Mikrokosmos",
+    "album": "Map of the Soul • Persona",
+    "color": "#7bb1ea",
+    "src": ""
+  },
+  {
+    "title": "Euphoria",
+    "album": "Love Yourself 結 Answer",
+    "color": "#fac972",
+    "src": "/audio/bts/euphoria.mp3"
+  },
+  {
+    "title": "Still With You",
+    "album": "Jung Kook",
+    "color": "#698fc3",
+    "src": ""
+  },
+  {
+    "title": "The Truth Untold",
+    "album": "Love Yourself 轉 Tear",
+    "color": "#cf817f",
+    "src": ""
+  },
+  {
+    "title": "Boy With Luv",
+    "album": "Map of the Soul • Persona",
+    "color": "#fb9ccb",
+    "src": ""
+  },
+  {
+    "title": "Life Goes On",
+    "album": "BE",
+    "color": "#93c7b6",
+    "src": ""
+  },
+  {
+    "title": "Butter",
+    "album": "Butter",
+    "color": "#ffd35a",
+    "src": "/audio/bts/butter.mp3"
+  },
+  {
+    "title": "Dynamite",
+    "album": "BE",
+    "color": "#ff996e",
+    "src": "/audio/bts/dynamite.mp3"
+  },
+  {
+    "title": "Black Swan",
+    "album": "Map of the Soul • 7",
+    "color": "#999acc",
+    "src": ""
+  },
+  {
+    "title": "Blood Sweat & Tears",
+    "album": "Wings",
+    "color": "#c59bb5",
+    "src": ""
+  },
+  {
+    "title": "Fake Love",
+    "album": "Love Yourself 轉 Tear",
+    "color": "#ca647f",
+    "src": ""
+  },
+  {
+    "title": "DNA",
+    "album": "Love Yourself 承 Her",
+    "color": "#8cbcd6",
+    "src": ""
+  },
+  {
+    "title": "I Need U",
+    "album": "The Most Beautiful Moment in Life • 1",
+    "color": "#edb59b",
+    "src": ""
+  },
+  {
+    "title": "Run",
+    "album": "The Most Beautiful Moment in Life • 2",
+    "color": "#7fb9a6",
+    "src": ""
+  },
+  {
+    "title": "Save Me",
+    "album": "Young Forever",
+    "color": "#c398de",
+    "src": ""
+  },
+  {
+    "title": "Butterfly",
+    "album": "The Most Beautiful Moment in Life • 2",
+    "color": "#b0d6fa",
+    "src": ""
+  },
+  {
+    "title": "Love Maze",
+    "album": "Love Yourself 轉 Tear",
+    "color": "#df8997",
+    "src": ""
+  },
+  {
+    "title": "00:00 (Zero O’Clock)",
+    "album": "Map of the Soul • 7",
+    "color": "#b98cd1",
+    "src": ""
+  },
+  {
+    "title": "Blue & Grey",
+    "album": "BE",
+    "color": "#8daec2",
+    "src": ""
+  },
+  {
+    "title": "Make It Right",
+    "album": "Map of the Soul • Persona",
+    "color": "#db80a8",
+    "src": ""
+  },
+  {
+    "title": "Permission to Dance",
+    "album": "Butter",
+    "color": "#fda653",
+    "src": ""
+  },
+  {
+    "title": "Yet To Come",
+    "album": "Proof",
+    "color": "#8ab9da",
+    "src": ""
+  },
+  {
+    "title": "For Youth",
+    "album": "Proof",
+    "color": "#ccadfb",
+    "src": ""
+  },
+  {
+    "title": "Take Two",
+    "album": "Take Two",
+    "color": "#929cf7",
+    "src": ""
+  },
+  {
+    "title": "We Are Bulletproof • The Eternal",
+    "album": "Map of the Soul • 7",
+    "color": "#bb94dc",
+    "src": ""
+  },
+  {
+    "title": "SWIM",
+    "album": "Single",
+    "color": "#68b5d8",
+    "src": "/audio/bts/swim.mp3"
+  },
+  {
+    "title": "Love Yourself In 8 Minutes",
+    "album": "Medley",
+    "color": "#d98ca8",
+    "src": "/audio/bts/love-yourself-8min.mp3"
+  },
+  {
+    "title": "Aliens",
+    "album": "BTS • 2026",
+    "color": "#7cb89a",
+    "src": "/audio/bts/aliens.mp3"
+  },
+  {
+    "title": "Body To Body",
+    "album": "BTS • 2026",
+    "color": "#c97b8a",
+    "src": "/audio/bts/body-to-body.mp3"
+  },
+  {
+    "title": "FYA",
+    "album": "BTS • 2026",
+    "color": "#f0a06e",
+    "src": "/audio/bts/fya.mp3"
+  },
+  {
+    "title": "Hooligan",
+    "album": "BTS • 2026",
+    "color": "#8d7dc7",
+    "src": "/audio/bts/hooligan.mp3"
+  },
+  {
+    "title": "Into the Sun",
+    "album": "BTS • 2026",
+    "color": "#f4be5e",
+    "src": "/audio/bts/into-the-sun.mp3"
+  },
+  {
+    "title": "Like Animals",
+    "album": "BTS • 2026",
+    "color": "#b86b6b",
+    "src": "/audio/bts/like-animals.mp3"
+  },
+  {
+    "title": "Normal",
+    "album": "BTS • 2026",
+    "color": "#7f9ec4",
+    "src": "/audio/bts/normal.mp3"
+  },
+  {
+    "title": "One More Night",
+    "album": "BTS • 2026",
+    "color": "#6f7db8",
+    "src": "/audio/bts/one-more-night.mp3"
+  },
+  {
+    "title": "Please",
+    "album": "BTS • 2026",
+    "color": "#d68fb3",
+    "src": "/audio/bts/please.mp3"
+  },
+  {
+    "title": "They Don’t Know ’bout Us",
+    "album": "BTS • 2026",
+    "color": "#9ab5c9",
+    "src": "/audio/bts/they-dont-know-bout-us.mp3"
+  },
+  {
+    "title": "Young Forever",
+    "album": "The Most Beautiful Moment in Life",
+    "color": "#86c4b0",
+    "src": "/audio/bts/young-forever.mp3"
+  },
+  {
+    "title": "Serendipity",
+    "album": "Love Yourself 承 Her",
+    "color": "#f2c68f",
+    "src": "/audio/bts/serendipity.mp3"
+  },
+  {
+    "title": "Merry Go Round",
+    "album": "Bonus",
+    "color": "#e69fb5",
+    "src": "/audio/bts/merry-go-round.mp3"
+  }
 ]
