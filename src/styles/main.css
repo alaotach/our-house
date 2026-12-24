@@ -615,3 +615,157 @@ body.celebrating #bday-bar {
 @media(min-width:716px) and (max-width:900px){
  #detail:has([aria-pressed]) button{padding:8px 10px;font-size:14px}
 }
+
+/* ===== Pro Mobile Game Controls (portrait & landscape phones) ===== */
+#loader{z-index:150!important}
+#scrapbook-intro{z-index:200!important}
+body:has(#scrapbook-intro) :is(#play-pad,#actions,#joystick,#minimap,header),
+body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header){opacity:0!important;pointer-events:none!important}
+
+/* Frosted tactile analog thumbstick + ABXY game action cluster for phone/touch */
+@media(max-width:740px),(pointer:coarse){
+  header{inset:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));gap:8px;align-items:center}
+  #home{gap:6px;max-width:44vw;font-size:18px}
+  #home svg{width:24px;height:24px;flex-shrink:0}
+  #level{font-size:9px;letter-spacing:.9px}
+  #where{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  nav{gap:5px;flex-wrap:nowrap}
+  nav button{width:38px!important;height:38px!important;border-radius:50%!important;padding:0!important}
+  #bday-btn{padding:0 10px!important;width:auto!important;font-size:11px!important;border-radius:99px!important}
+  #wardrobe-btn:after{content:""!important}
+  #full{display:none!important}
+
+  /* Move radar minimap cleanly to top-right below header so right thumb stays 100% free */
+  #minimap{
+    top:calc(64px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    left:auto!important;
+    right:max(12px,env(safe-area-inset-right))!important;
+    width:92px!important;
+    height:92px!important;
+    box-shadow:0 6px 20px rgba(0,0,0,.45)!important;
+  }
+  .mm-canvas{width:92px!important;height:92px!important}
+  .mm-badge{font-size:8px!important;padding:2px 7px!important;bottom:-6px!important}
+
+  /* Left thumb zone: clean analog virtual joystick with tactile inner thumb cap */
+  #joystick{
+    display:grid!important;
+    place-items:center!important;
+    position:fixed!important;
+    left:max(18px,env(safe-area-inset-left))!important;
+    bottom:max(24px,env(safe-area-inset-bottom))!important;
+    width:118px!important;
+    height:118px!important;
+    border-radius:50%!important;
+    background:radial-gradient(circle at center,rgba(255,255,255,.06) 0%,rgba(22,16,24,.48) 72%,rgba(255,222,175,.16) 100%)!important;
+    border:1.5px solid rgba(255,228,186,.42)!important;
+    box-shadow:inset 0 2px 14px rgba(0,0,0,.38),0 8px 24px rgba(0,0,0,.32)!important;
+    backdrop-filter:blur(8px)!important;
+    -webkit-backdrop-filter:blur(8px)!important;
+    touch-action:none!important;
+    z-index:8!important;
+  }
+  #joystick i{
+    width:48px!important;
+    height:48px!important;
+    border-radius:50%!important;
+    background:radial-gradient(circle at 35% 32%,#fff6e6,#e9b97e 70%,#b87d44 100%)!important;
+    border:2px solid rgba(255,255,255,.72)!important;
+    box-shadow:0 5px 14px rgba(0,0,0,.42)!important;
+  }
+
+  /* Right thumb zone: crisp circular ABXY-style game action buttons */
+  #actions{
+    position:fixed!important;
+    left:auto!important;
+    right:max(14px,env(safe-area-inset-right))!important;
+    bottom:max(18px,env(safe-area-inset-bottom))!important;
+    transform:none!important;
+    width:144px!important;
+    height:144px!important;
+    padding:0!important;
+    background:none!important;
+    border:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    display:block!important;
+    z-index:8!important;
+  }
+  #actions button{
+    position:absolute!important;
+    flex:none!important;
+    width:62px!important;
+    height:62px!important;
+    min-height:62px!important;
+    padding:4px!important;
+    border-radius:50%!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:2px!important;
+    font:600 9.5px/1 DM,sans-serif!important;
+    letter-spacing:.2px!important;
+    color:#fff4e2!important;
+    background:rgba(28,17,22,.78)!important;
+    border:1.5px solid rgba(255,214,158,.42)!important;
+    box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16)!important;
+    backdrop-filter:blur(10px)!important;
+    -webkit-backdrop-filter:blur(10px)!important;
+    touch-action:manipulation!important;
+    transition:transform .1s ease,background .15s ease!important;
+  }
+  #actions button:active{transform:scale(.9)!important;background:rgba(244,186,112,.92)!important;color:#2b1510!important}
+  #actions button+button:before{display:none!important}
+  #actions button kbd{display:none!important}
+  #actions button svg{width:19px!important;height:19px!important}
+  #actions #view{right:0!important;bottom:42px!important;background:linear-gradient(145deg,rgba(242,178,96,.92),rgba(196,118,54,.92))!important;color:#29140e!important;border-color:#ffe3b0!important}
+  #actions #view i{color:#29140e!important}
+  #actions #sit{left:41px!important;top:0!important}
+  #actions #hug{left:0!important;bottom:42px!important}
+  #actions #dance{left:41px!important;bottom:0!important}
+
+  /* Compact Play & Sprint pill bar tucked cleanly above the left joystick */
+  #play-pad{
+    left:max(18px,env(safe-area-inset-left))!important;
+    bottom:calc(154px + env(safe-area-inset-bottom))!important;
+    gap:7px!important;
+    z-index:8!important;
+  }
+  #play-pad button{
+    min-height:36px!important;
+    height:36px!important;
+    padding:0 13px!important;
+    font-size:12px!important;
+    border-radius:99px!important;
+    backdrop-filter:blur(10px)!important;
+    -webkit-backdrop-filter:blur(10px)!important;
+  }
+
+  #couple-bar,#bday-bar{
+    bottom:calc(174px + env(safe-area-inset-bottom))!important;
+    max-width:94vw!important;
+    padding:7px 9px!important;
+    border-radius:18px!important;
+  }
+  #detail{bottom:max(18px,env(safe-area-inset-bottom))!important;max-width:94vw!important;z-index:12!important}
+  #bts-mini{top:calc(168px + env(safe-area-inset-top))!important;right:12px!important;font-size:11px!important}
+  #carry{top:calc(64px + env(safe-area-inset-top))!important;left:12px!important;transform:none!important;max-width:calc(100vw - 122px)!important}
+  #notice{top:calc(112px + env(safe-area-inset-top))!important;bottom:auto!important;font-size:12px!important}
+}
+
+/* Phone landscape: sleek side-mounted arcade controls */
+@media(max-height:500px) and (pointer:coarse){
+  #joystick{width:100px!important;height:100px!important;bottom:14px!important;left:max(14px,env(safe-area-inset-left))!important}
+  #joystick i{width:42px!important;height:42px!important}
+  #actions{width:132px!important;height:132px!important;bottom:10px!important;right:max(14px,env(safe-area-inset-right))!important}
+  #actions button{width:54px!important;height:54px!important;min-height:54px!important;font-size:8.5px!important}
+  #actions #view{bottom:39px!important}
+  #actions #sit{left:39px!important;top:0!important}
+  #actions #hug{bottom:39px!important}
+  #actions #dance{left:39px!important;bottom:0!important}
+  #play-pad{bottom:124px!important;left:max(14px,env(safe-area-inset-left))!important}
+  #minimap{width:76px!important;height:76px!important;top:52px!important;right:14px!important}
+  .mm-canvas{width:76px!important;height:76px!important}
+}
