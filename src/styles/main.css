@@ -788,6 +788,9 @@ body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header
 .concert-source{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:.001;pointer-events:none}
 .concert-hud{position:absolute;inset:0;z-index:2;pointer-events:none}
 .concert-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:42px;height:42px;border:1px solid #fff8;border-radius:50%;background:#160f22d9;color:#fff;font:28px/1 Georgia,serif;cursor:pointer;pointer-events:auto}
+.concert-zoom{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:flex;gap:8px;pointer-events:auto}
+.concert-zoom button{width:42px;height:42px;border:1px solid #ead0ff75;border-radius:50%;background:#170f24e8;color:#fff5ff;font:600 24px/1 DM,sans-serif;cursor:pointer;backdrop-filter:blur(10px)}
+.concert-zoom button:hover{background:#a56dd1;color:#160e20}
 .concert-header{position:absolute;top:max(15px,env(safe-area-inset-top));left:50%;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(620px,70vw);transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #08040e}
 .concert-header>span{color:#e9c9ff;font:600 10px DM,sans-serif;letter-spacing:2.8px}
 .concert-header h2{margin:7px 0 3px;color:#fff5ff;font:italic 600 clamp(23px,4vw,38px)/1.1 Georgia,serif;text-shadow:0 0 24px #c182ff88}
@@ -813,7 +816,10 @@ body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header
     width:min(250px,30vw)!important;
     max-width:min(250px,30vw)!important;
     max-height:calc(100dvh - 86px - env(safe-area-inset-bottom))!important;
-    overflow-y:auto;
+    height:calc(100dvh - 86px - env(safe-area-inset-bottom))!important;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
     gap:6px;
     padding:9px!important;
   }
@@ -827,7 +833,17 @@ body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header
   .bday-title{font-size:16px;white-space:normal}
   .bday-phase{order:0;min-width:0;font-size:12px}
   .bday-meta button{padding:5px 8px;font-size:11px}
-  .bday-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .bday-buttons{
+    display:grid;
+    flex:1 1 auto;
+    min-height:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start;
+    gap:5px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
   .bday-buttons button{
     width:100%;
     min-width:0;
@@ -838,5 +854,25 @@ body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header
     line-height:1.1;
     white-space:normal;
   }
+  body.celebrating .concert-chapter{
+    flex:0 0 auto;
+    width:100%;
+    height:34px;
+    min-height:34px;
+    font-size:11px;
+  }
   .bday-stats{white-space:normal;text-align:center}
+  .concert-controls{
+    left:auto;
+    right:max(12px,env(safe-area-inset-right));
+    bottom:max(12px,env(safe-area-inset-bottom));
+    transform:none;
+    width:min(230px,28vw);
+    align-items:stretch;
+    gap:6px;
+  }
+  .concert-tracks{display:grid;grid-template-columns:1fr;gap:5px}
+  .concert-track{min-height:30px;padding:4px 8px;font-size:10px;white-space:normal}
+  .concert-play{min-height:34px;padding:4px 10px;font-size:11px}
+  .concert-status{font-size:10px}
 }

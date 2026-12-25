@@ -1568,7 +1568,7 @@ export function createBirthdayBar({ onAction, onClose }) {
   concert.dataset.action = 'concert';
   concert.textContent = 'BTS concert';
   concert.onclick = () => onAction('concert');
-  select('bday-buttons').appendChild(concert);
+  select('bday-buttons').insertAdjacentElement('afterend', concert);
   select('finish').onclick = onClose;
   sequence.onclick = () => {
     if (auto) {

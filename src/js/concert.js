@@ -163,6 +163,10 @@ export function openBtsConcert({ actors, ...tools }) {
         <h2 id="bts-concert-title">Our BTS concert</h2>
         <p>There's a sea of people, so I lift you up where you can see.</p>
       </header>
+      <div class="concert-zoom" role="group" aria-label="Adjust concert view">
+        <button class="concert-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        <button class="concert-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+      </div>
       <div class="concert-controls">
         <div class="concert-tracks" aria-label="Choose a concert video"></div>
         <button class="concert-play" type="button">Start the concert with sound ♡</button>
@@ -264,7 +268,13 @@ export function openBtsConcert({ actors, ...tools }) {
 
   try {
     scene = new tools.Scene();
-    camera = new tools.Camera(48, 1, 0.1, 90);
+    camera = new tools.Camera(40, 1, 0.1, 90);
+    const adjustZoom = (amount) => {
+      camera.fov = Math.max(30, Math.min(64, camera.fov + amount));
+      camera.updateProjectionMatrix();
+    };
+    dialog.querySelector('.concert-zoom-in').addEventListener('click', () => adjustZoom(-4));
+    dialog.querySelector('.concert-zoom-out').addEventListener('click', () => adjustZoom(4));
     renderer = tools.Renderer(canvas);
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     venue = buildVenue(scene, tools, videoCanvas);
@@ -272,13 +282,20 @@ export function openBtsConcert({ actors, ...tools }) {
 
     const her = pair[0];
     const him = pair[1];
-    him.root.position.set(-0.72, 0, 4.1);
+    him.root.scale.multiplyScalar(1.55);
+    her.root.scale.multiplyScalar(1.55);
+    him.root.position.set(-0.72, 0, 9.2);
     him.root.rotation.y = Math.PI;
-    her.root.position.set(-0.72, 1.18, 4.1);
+    her.root.position.set(-0.72, 1.1, 9.8);
     her.root.rotation.y = Math.PI;
+    for (const limb of her.rig.limbs) {
+      limb.hip.rotation.x = -1.0;
+      limb.knee.rotation.x = 1.25;
+      limb.foot.rotation.x = -0.2;
+    }
     scene.updateMatrixWorld(true);
-    camera.position.set(0, 7.3, 25);
-    camera.lookAt(0, 4.8, -7);
+    camera.position.set(0, 7.3, 23);
+    camera.lookAt(0, 3.0, -7);
 
     const resize = () => {
       const width = Math.max(1, canvas.clientWidth);
@@ -302,33 +319,33 @@ export function openBtsConcert({ actors, ...tools }) {
       him.rig.head.rotation.y = Math.sin(time * 0.8) * 0.05;
       her.rig.chest.rotation.z = Math.sin(time * 2.4) * 0.045;
       her.rig.head.rotation.y = Math.sin(time * 1.1) * 0.18;
-      her.root.position.y = 1.18 + Math.sin(time * 2) * 0.035;
+      her.root.position.y = 1.1 + Math.sin(time * 2) * 0.035;
       scene.updateMatrixWorld(true);
       reach(
         him.rig,
         -1,
-        him.root.position.clone().set(-0.88, 1.55, 4.0),
+        him.root.position.clone().set(-1.02, 2.15, 8.9),
         0.94,
         'wide',
       );
       reach(
         him.rig,
         1,
-        him.root.position.clone().set(-0.56, 1.55, 4.0),
+        him.root.position.clone().set(-0.42, 2.15, 8.9),
         0.94,
         'wide',
       );
       reach(
         her.rig,
         -1,
-        her.root.position.clone().set(-1.04, 3.45, 3.75),
+        her.root.position.clone().set(-1.04, 4.25, 9.45),
         0.82,
         'wide',
       );
       reach(
         her.rig,
         1,
-        her.root.position.clone().set(-0.37, 3.65 + Math.sin(time * 2.6) * 0.12, 3.75),
+        her.root.position.clone().set(-0.37, 4.4 + Math.sin(time * 2.6) * 0.12, 9.45),
         0.82,
         'wide',
       );
