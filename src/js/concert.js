@@ -1,9 +1,12 @@
-import { reach } from './choreography.js';
+import { spawnConfetti } from './birthday.js';
 
 const videos = [
   { title: 'Hooligan · Singapore live performance', src: './video/bts-live-performance.mp4' },
   { title: 'BTS · Official music video', src: './video/bts-concert.mp4' },
 ];
+
+const TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 function cloneActor(actor, scene) {
   const sourceNodes = [];
@@ -34,96 +37,262 @@ function cloneActor(actor, scene) {
   return { root, rig };
 }
 
+/**
+ * Attaches a cute glowing BTS-style ARMY bomb lightstick onto an actor's hand/elbow bone.
+ */
+function attachArmyBomb(rig, side, tools) {
+  const { ut, Q, Kt, Ye } = tools;
+  const limb = rig.limbs.find((l) => l.s === side);
+  if (!limb) return null;
+  const stick = ut(limb.elbow, 0, -0.28, 0.04);
+  stick.rotation.x = Math.PI * 0.42;
+  // Handle + silver ring + glowing translucent bulb
+  Q(stick, 0, 0.06, 0, 0.028, 0.14, 0.028, 0x201a2a);
+  Q(stick, 0, 0.13, 0, 0.036, 0.018, 0.036, 0xe8c98e);
+  const bulb = Kt(stick, 0, 0.195, 0, 0.072, 0.072, 0.072, Ye(0xdca8ff));
+  const halo = Kt(
+    stick,
+    0,
+    0.195,
+    0,
+    0.135,
+    0.135,
+    0.135,
+    new tools.MeshBasicMaterial({
+      color: 0xc98eff,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    }),
+  );
+  return { stick, bulb, halo };
+}
+
 function buildVenue(scene, tools, videoCanvas) {
   const { ut, Q, Kt, Ye, Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture } = tools;
 
-  scene.background = new tools.Color(0x090612);
-  scene.add(new tools.HemisphereLight(0xdcc8ff, 0x100d1d, 2.1));
-  const keyLight = new tools.DirectionalLight(0xffe7c2, 2.2);
-  keyLight.position.set(-5, 11, 9);
+  // Warm plum-twilight stadium atmosphere blended with Our House gold
+  scene.background = new tools.Color(0x110b1c);
+  scene.add(new tools.HemisphereLight(0xe6d2ff, 0x281c24, 2.2));
+  const keyLight = new tools.DirectionalLight(0xffe1b5, 2.0);
+  keyLight.position.set(-4, 13, 12);
   scene.add(keyLight);
+  const backLight = new tools.DirectionalLight(0xc28cff, 1.5);
+  backLight.position.set(6, 10, -14);
+  scene.add(backLight);
 
-  Q(scene, 0, -0.32, -1, 38, 0.6, 48, 0x171321);
-  Q(scene, 0, 0.015, 3, 34, 0.025, 0.08, 0x744e9a);
-  for (let i = 0; i < 12; i++) {
-    const x = -14 + i * 2.55;
-    Q(scene, x, 0.03, -5, 0.025, 0.03, 24, i % 2 ? 0x36254c : 0x4a335f);
+  // Arena floor with subtle stage-facing purple/gold aisle lines
+  Q(scene, 0, -0.3, 0, 44, 0.6, 52, 0x161120);
+  Q(scene, 0, 0.01, 4, 38, 0.02, 0.1, 0x8b62b5);
+  for (let i = -8; i <= 8; i++) {
+    Q(scene, i * 2.4, 0.012, -2, 0.035, 0.02, 34, i === 0 ? 0xf2c97a : 0x35254a);
   }
 
-  // Raised performance stage, truss, and a large canvas-textured video wall.
-  Q(scene, 0, 0.47, -12, 22, 0.9, 5.2, 0x30203e);
-  Q(scene, 0, 0.96, -9.3, 18, 0.12, 0.16, 0xd1a4ff);
-  Q(scene, 0, 12.3, -14.5, 21, 0.3, 0.35, 0x57456c);
-  for (const x of [-10, 10]) {
-    Q(scene, x, 6.5, -14.45, 0.34, 11.8, 0.34, 0x55436b);
-    Q(scene, x * 0.86, 12.3, -13.8, 0.08, 0.7, 1.25, 0xd7b6ff);
+  // Twinkling starry stadium dome backdrop
+  const starMatGold = Ye(0xffe7aa);
+  const starMatLilac = Ye(0xe2c7ff);
+  for (let i = 0; i < 95; i++) {
+    const x = ((i * 73) % 44) - 22;
+    const y = 7 + ((i * 29) % 16);
+    const z = -22 + ((i * 19) % 20) * 0.2;
+    Kt(scene, x, y, z, 0.09, 0.09, 0.09, i % 3 === 0 ? starMatGold : starMatLilac);
   }
 
+  // Main raised stage + extended thrust runway catwalk
+  Q(scene, 0, 0.45, -13.2, 24, 0.9, 6.4, 0x2a1d36);
+  Q(scene, 0, 0.92, -10.0, 24.2, 0.08, 0.16, 0xf2c87a); // gold edge trim
+  Q(scene, 0, 0.91, -10.2, 24.1, 0.05, 0.22, 0xc38eff);
+
+  // Thrust catwalk extending toward crowd (walk right up to z = -3.8!)
+  Q(scene, 0, 0.42, -6.9, 4.4, 0.84, 6.2, 0x2d1f3a);
+  for (const s of [-1, 1]) {
+    Q(scene, s * 2.22, 0.86, -6.9, 0.1, 0.08, 6.2, 0xf2c87a);
+    Q(scene, s * 2.1, 0.84, -6.9, 0.1, 0.06, 6.2, 0xb982ff);
+  }
+  // Low cozy front barricade rail separating floor from thrust stage
+  for (let i = -3; i <= 3; i++) {
+    Q(scene, i * 0.85, 0.45, -3.55, 0.06, 0.9, 0.06, 0x5c4669);
+  }
+  Q(scene, 0, 0.88, -3.55, 5.4, 0.06, 0.08, 0xd9b8ff);
+
+  // Overhead truss + warm Our House golden string lights across the stage
+  Q(scene, 0, 12.6, -15.2, 23, 0.34, 0.42, 0x4b3c5e);
+  for (const x of [-11.2, 11.2]) {
+    Q(scene, x, 6.5, -15.2, 0.4, 12.2, 0.4, 0x4b3c5e);
+  }
+  const bulbs = [];
+  for (let i = 0; i < 16; i++) {
+    const f = i / 15;
+    const x = -10.8 + f * 21.6;
+    const y = 12.35 - Math.sin(f * Math.PI) * 0.95;
+    const b = Kt(scene, x, y, -14.5, 0.16, 0.16, 0.16, Ye(i % 2 === 0 ? 0xffe09c : 0xd9a8ff));
+    bulbs.push({ mesh: b, phase: i * 0.5 });
+  }
+
+  // Main giant LED video screen
   const frame = new Mesh(
-    new PlaneGeometry(18.5, 10.2),
-    new MeshBasicMaterial({ color: 0x210f31 }),
+    new PlaneGeometry(19.2, 10.6),
+    new MeshBasicMaterial({ color: 0x1d102c }),
   );
-  frame.position.set(0, 7.25, -14.26);
+  frame.position.set(0, 6.95, -14.96);
   scene.add(frame);
+
   const videoTexture = new CanvasTexture(videoCanvas);
   videoTexture.colorSpace = tools.SRGBColorSpace || videoTexture.colorSpace;
   const screen = new Mesh(
-    new PlaneGeometry(17.7, 9.4),
+    new PlaneGeometry(18.4, 9.8),
     new MeshBasicMaterial({ map: videoTexture, toneMapped: false }),
   );
-  screen.position.set(0, 7.25, -14.12);
+  screen.position.set(0, 6.95, -14.8);
   scene.add(screen);
 
-  for (let i = 0; i < 12; i++) {
-    const x = -9.2 + i * 1.67;
-    const lamp = Kt(scene, x, 12.04, -13.8, 0.2, 0.16, 0.2, i % 3 ? 0xb777ff : 0xffd78a);
-    lamp.material = Ye(i % 3 ? 0xd09aff : 0xffdf9b);
+  // Angled purple/gold LED side wing panels framing the stage
+  const wingPanels = [];
+  for (const side of [-1, 1]) {
+    const wpMat = new MeshBasicMaterial({
+      color: side < 0 ? 0x7a42b8 : 0x9953c7,
+      transparent: true,
+      opacity: 0.42,
+    });
+    const wp = new Mesh(new PlaneGeometry(4.4, 9.2), wpMat);
+    wp.position.set(side * 12.2, 6.5, -13.1);
+    wp.rotation.y = -side * 0.46;
+    scene.add(wp);
+    wingPanels.push(wpMat);
   }
 
-  // Model a packed audience with shared primitive geometry and materials.
+  // Animated sweeping spotlight beams fanning from the overhead truss
+  const beams = [];
+  for (let i = 0; i < 6; i++) {
+    const x = -8.5 + i * 3.4;
+    const beamMat = new MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xc48cff : 0xffd794,
+      transparent: true,
+      opacity: 0.085,
+      depthWrite: false,
+      side: 2,
+    });
+    const beamPivot = ut(scene, x, 12.3, -14.2);
+    const cone = new Mesh(new PlaneGeometry(2.6, 15.5), beamMat);
+    cone.position.y = -7.6;
+    beamPivot.add(cone);
+    beams.push({ pivot: beamPivot, mat: beamMat, phase: i * 1.15 });
+  }
+
+  // 7 stylized BTS member silhouettes performing gently on the stage front
+  const performers = [];
+  const pCols = [0x1b1226, 0x221730, 0x1e142b, 0x251936, 0x1f152e, 0x241733, 0x1c1328];
+  for (let i = 0; i < 7; i++) {
+    const px = (i - 3) * 1.45;
+    const pz = -11.4 + Math.abs(i - 3) * 0.25;
+    const perf = ut(scene, px, 0.9, pz);
+    const c = pCols[i];
+    Q(perf, 0, 0.95, 0, 0.42, 0.98, 0.28, c);
+    Kt(perf, 0, 1.66, 0, 0.2, 0.22, 0.2, c);
+    const rArm = Q(perf, 0.29, 1.28, 0, 0.11, 0.56, 0.11, c);
+    const lArm = Q(perf, -0.29, 1.28, 0, 0.11, 0.56, 0.11, c);
+    performers.push({ perf, rArm, lArm, baseX: px, phase: i * 0.85 });
+  }
+
+  // Packed, organic, lively stadium audience WITH real handheld ARMY bombs!
   const crowd = [];
-  const crowdColors = [0x322340, 0x272038, 0x3d2b4c, 0x292844, 0x48314b, 0x242031];
-  for (let row = 0; row < 7; row++) {
-    const z = 8 - row * 2.65;
-    const count = row < 2 ? 11 : 13;
-    for (let col = 0; col < count; col++) {
-      const x = (col - (count - 1) / 2) * (row < 2 ? 1.25 : 1.62);
-      if (row < 2 && Math.abs(x) < 1.6) continue;
-      const person = ut(scene, x, 0, z + (Math.random() - 0.5) * 0.24);
-      const height = 1.45 + Math.random() * 0.35;
-      const color = crowdColors[(row * 3 + col) % crowdColors.length];
-      Q(person, 0, height * 0.57, 0, 0.47, height * 0.68, 0.34, color);
-      Kt(person, 0, height + 0.2, 0, 0.2, 0.23, 0.2, color);
-      for (const side of [-1, 1]) {
-        Q(person, side * 0.28, height * 0.78, 0, 0.13, 0.56, 0.14, color).rotation.z =
-          side * (0.24 + Math.random() * 0.22);
+  const outfitPalette = [0x352445, 0x2b223b, 0x422e52, 0x2c2e4c, 0x4e3350, 0x382848];
+  const stickGoldMat = Ye(0xffdd88);
+  const stickPurpleMat = Ye(0xd7a3ff);
+  const stickPinkMat = Ye(0xffadd4);
+
+  const addFan = (x, z, seed) => {
+    const person = ut(scene, x, 0, z);
+    person.rotation.y = Math.atan2(-x, -11 - z); // face the stage!
+    const h = 1.42 + (seed % 7) * 0.055;
+    const col = outfitPalette[seed % outfitPalette.length];
+    Q(person, 0, h * 0.56, 0, 0.46, h * 0.66, 0.32, col);
+    Kt(person, 0, h + 0.16, 0, 0.19, 0.21, 0.19, col);
+    const waveSide = seed % 2 === 0 ? 1 : -1;
+    const arm = ut(person, waveSide * 0.29, h * 0.82, 0.05);
+    Q(arm, 0, 0.24, 0, 0.1, 0.52, 0.1, col);
+    // Real handheld ARMY bomb attached directly to the waving arm!
+    const bMat = seed % 9 === 0 ? stickGoldMat : seed % 5 === 0 ? stickPinkMat : stickPurpleMat;
+    const bomb = Kt(arm, 0, 0.58, 0.02, 0.095, 0.115, 0.095, bMat);
+    crowd.push({
+      person,
+      arm,
+      bomb,
+      waveSide,
+      phase: (seed * 1.37) % TAU,
+      baseY: 0,
+    });
+  };
+
+  let fanIdx = 0;
+  // Side stadium wings flanking the walkable center aisle & thrust stage
+  for (let row = 0; row < 9; row++) {
+    const z = -9.0 + row * 2.35;
+    for (let side of [-1, 1]) {
+      for (let col = 0; col < 7; col++) {
+        const minX = z < -2.6 ? 3.5 : 3.2;
+        const x = side * (minX + col * 1.55 + ((row + col) % 2) * 0.42);
+        const jz = ((fanIdx * 17) % 10) * 0.08 - 0.4;
+        addFan(x, z + jz, fanIdx++);
       }
-      const raisedArm = Q(person, col % 2 ? 0.34 : -0.34, height * 0.92, 0, 0.11, 0.62, 0.12, color);
-      raisedArm.rotation.z = (col % 2 ? -1 : 1) * (0.48 + Math.random() * 0.36);
-      crowd.push({ person, raisedArm, phase: Math.random() * Math.PI * 2 });
+    }
+  }
+  // Back standing rows behind the couple spawn zone (z > 13.8)
+  for (let row = 0; row < 3; row++) {
+    const z = 14.5 + row * 2.1;
+    for (let col = -7; col <= 7; col++) {
+      addFan(col * 1.52 + (row % 2) * 0.5, z, fanIdx++);
     }
   }
 
-  // BTS light sticks scattered through the standing crowd.
-  for (let i = 0; i < 42; i++) {
-    const x = (Math.random() - 0.5) * 25;
-    const z = 7 - Math.random() * 15;
-    const light = Kt(scene, x, 2.05 + Math.random() * 0.65, z, 0.12, 0.28, 0.12, 0xc994ff);
-    light.material = Ye(0xd6adff);
-    crowd.push({ person: light, phase: Math.random() * Math.PI * 2, light: true });
-  }
+  let cheerEnergy = 0;
 
   return {
     videoTexture,
-    tick(time) {
-      for (const item of crowd) {
-        const wave = Math.sin(time * (item.light ? 2.8 : 1.8) + item.phase);
-        if (item.light) {
-          item.person.position.y = 2.25 + wave * 0.35;
-          item.person.material.opacity = 0.7 + (wave + 1) * 0.15;
+    triggerCheer() {
+      cheerEnergy = 1.0;
+    },
+    tick(time, dt) {
+      cheerEnergy = Math.max(0, cheerEnergy - dt * 0.55);
+      const jumpBoost = cheerEnergy * 0.55;
+
+      // Sweeping concert spotlight beams
+      for (const b of beams) {
+        b.pivot.rotation.z = Math.sin(time * 0.72 + b.phase) * 0.48;
+        b.pivot.rotation.x = 0.22 + Math.cos(time * 0.55 + b.phase) * 0.14;
+        b.mat.opacity = 0.075 + cheerEnergy * 0.08 + 0.025 * Math.sin(time * 2.4 + b.phase);
+      }
+
+      // Stage string lights & wing panels pulse gently
+      for (const bl of bulbs) {
+        const sc = 0.88 + 0.22 * Math.sin(time * 3.1 + bl.phase);
+        bl.mesh.scale.set(0.16 * sc, 0.16 * sc, 0.16 * sc);
+      }
+      for (let i = 0; i < wingPanels.length; i++) {
+        wingPanels[i].opacity = 0.34 + 0.18 * Math.sin(time * 2.2 + i) + cheerEnergy * 0.25;
+      }
+
+      // 7 performers dancing gently in sync
+      for (const p of performers) {
+        const sway = Math.sin(time * 3.2 + p.phase);
+        p.perf.position.y = 0.9 + Math.abs(Math.sin(time * 3.2 + p.phase)) * 0.08;
+        p.perf.position.x = p.baseX + Math.sin(time * 1.2 + p.phase) * 0.14;
+        p.rArm.rotation.z = 0.35 + sway * 0.55;
+        p.lArm.rotation.z = -0.35 - sway * 0.55;
+      }
+
+      // Crowd ocean waving ARMY bombs & jumping during cheers!
+      for (const f of crowd) {
+        const w = Math.sin(time * 2.9 + f.phase);
+        const hop = Math.abs(Math.sin(time * (4.2 + cheerEnergy * 3.0) + f.phase));
+        f.person.position.y = hop * (0.04 + jumpBoost);
+        f.person.rotation.z = w * 0.04;
+        f.arm.rotation.z = f.waveSide * (0.28 + w * 0.35);
+        f.arm.rotation.x = -0.25 + w * 0.2;
+        if (cheerEnergy > 0.25) {
+          f.bomb.scale.setScalar(1.18 + 0.2 * hop);
         } else {
-          item.person.rotation.y = wave * 0.07;
-          item.raisedArm.rotation.z = (item.raisedArm.rotation.z < 0 ? -1 : 1) * (0.58 + wave * 0.24);
+          f.bomb.scale.setScalar(1.0);
         }
       }
     },
@@ -132,21 +301,24 @@ function buildVenue(scene, tools, videoCanvas) {
 
 function drawScreenSlate(ctx, title) {
   const gradient = ctx.createLinearGradient(0, 0, 960, 540);
-  gradient.addColorStop(0, '#160f25');
-  gradient.addColorStop(0.52, '#593378');
-  gradient.addColorStop(1, '#160f25');
+  gradient.addColorStop(0, '#180f28');
+  gradient.addColorStop(0.5, '#59337d');
+  gradient.addColorStop(1, '#180f28');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 960, 540);
-  ctx.fillStyle = '#f3d9a0';
+  ctx.strokeStyle = 'rgba(242,200,122,0.55)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 24, 912, 492);
+  ctx.fillStyle = '#f5d48a';
   ctx.textAlign = 'center';
   ctx.font = '600 22px sans-serif';
-  ctx.fillText('TONIGHT, TOGETHER', 480, 218);
+  ctx.fillText('OUR HOUSE  ·  LIVE TOGETHER', 480, 212);
   ctx.fillStyle = '#fff6ff';
-  ctx.font = 'italic 600 64px Georgia, serif';
-  ctx.fillText('BTS', 480, 300);
-  ctx.fillStyle = '#e5c6ff';
-  ctx.font = '500 20px sans-serif';
-  ctx.fillText(title, 480, 354);
+  ctx.font = 'italic 600 70px Georgia, serif';
+  ctx.fillText('BTS', 480, 298);
+  ctx.fillStyle = '#e7caff';
+  ctx.font = '500 21px sans-serif';
+  ctx.fillText(title, 480, 356);
 }
 
 export function openBtsConcert({ actors, ...tools }) {
@@ -154,23 +326,36 @@ export function openBtsConcert({ actors, ...tools }) {
   dialog.className = 'bts-concert';
   dialog.setAttribute('aria-labelledby', 'bts-concert-title');
   dialog.innerHTML = `
-    <canvas class="concert-world" aria-label="Three-dimensional BTS concert arena"></canvas>
+    <canvas class="concert-world" aria-label="Walkable 3D BTS concert arena"></canvas>
     <video class="concert-source" playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
     <div class="concert-hud">
-      <button class="concert-close" type="button" aria-label="Close concert">×</button>
-      <header class="concert-header">
-        <span>TONIGHT, UNDER THE PURPLE LIGHTS</span>
-        <h2 id="bts-concert-title">Our BTS concert</h2>
-        <p>There's a sea of people, so I lift you up where you can see.</p>
-      </header>
-      <div class="concert-zoom" role="group" aria-label="Adjust concert view">
-        <button class="concert-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
-        <button class="concert-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+      <div class="concert-topbar">
+        <div class="concert-titlebox">
+          <span>OUR HOUSE · PURPLE NIGHT</span>
+          <h2 id="bts-concert-title">BTS Concert</h2>
+        </div>
+        <div class="concert-topbtns">
+          <button class="concert-icon-btn concert-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          <button class="concert-icon-btn concert-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+          <button class="concert-icon-btn concert-close" type="button" aria-label="Close concert">×</button>
+        </div>
       </div>
-      <div class="concert-controls">
+
+      <div class="concert-joy" id="concert-joy" aria-label="Move joystick"><i></i></div>
+
+      <div class="concert-actionbar" aria-label="Concert interactions">
+        <button type="button" class="ca-btn" data-act="shoulders" aria-pressed="false">Shoulders</button>
+        <button type="button" class="ca-btn" data-act="wave" aria-pressed="false">Wave</button>
+        <button type="button" class="ca-btn" data-act="jump">Jump</button>
+        <button type="button" class="ca-btn" data-act="dance" aria-pressed="false">Dance</button>
+        <button type="button" class="ca-btn" data-act="kiss" aria-pressed="false">Kiss</button>
+        <button type="button" class="ca-btn" data-act="confetti">Confetti</button>
+      </div>
+
+      <div class="concert-media">
         <div class="concert-tracks" aria-label="Choose a concert video"></div>
-        <button class="concert-play" type="button">Start the concert with sound ♡</button>
-        <p class="concert-status" role="status" aria-live="polite">A little higher, so you can see every moment.</p>
+        <button class="concert-play" type="button">Play with sound</button>
+        <p class="concert-status" role="status" aria-live="polite">WASD / Joystick to move · Drag to look around</p>
       </div>
     </div>`;
 
@@ -179,20 +364,37 @@ export function openBtsConcert({ actors, ...tools }) {
   const playButton = dialog.querySelector('.concert-play');
   const status = dialog.querySelector('.concert-status');
   const trackButtons = dialog.querySelector('.concert-tracks');
+  const joyEl = dialog.querySelector('#concert-joy');
+  const joyKnob = joyEl.querySelector('i');
+  const actBtns = [...dialog.querySelectorAll('.ca-btn')];
+
   const videoCanvas = document.createElement('canvas');
   videoCanvas.width = 960;
   videoCanvas.height = 540;
   const videoContext = videoCanvas.getContext('2d');
+
   let selected = 0;
   let playing = false;
   let frame = 0;
-  let renderer;
-  let scene;
-  let camera;
-  let venue;
+  let renderer, scene, camera, venue;
   let pair = [];
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const removeDialog = () => dialog.close();
+  let closed = false;
+
+  // Interactive concert state!
+  let onShoulders = true; // start lifted onto Aryan's shoulders for instant magic!
+  let shoulderBlend = 1;
+  let mode = 'wave'; // 'wave' | 'dance' | 'kiss' | ''
+  let jumpVel = 0;
+  let jumpY = 0;
+
+  // Walkable player position & smooth orbit camera
+  const pos = { x: 0, z: 3.4, yaw: Math.PI };
+  let camYaw = 0;
+  let camPitch = 0.24;
+  let camDist = 9.2;
+  const keys = {};
+  let joyX = 0,
+    joyY = 0;
 
   drawScreenSlate(videoContext, videos[selected].title);
 
@@ -200,178 +402,362 @@ export function openBtsConcert({ actors, ...tools }) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'concert-track';
-    button.textContent = track.title;
+    button.textContent = index === 0 ? 'Hooligan Live' : 'BTS MV';
+    button.title = track.title;
     button.setAttribute('aria-pressed', String(index === selected));
     button.addEventListener('click', () => {
       const resume = playing;
       video.pause();
       playing = false;
       selected = index;
-      for (const [buttonIndex, item] of [...trackButtons.children].entries()) {
-        item.setAttribute('aria-pressed', String(buttonIndex === selected));
+      for (const [bi, item] of [...trackButtons.children].entries()) {
+        item.setAttribute('aria-pressed', String(bi === selected));
       }
       video.src = videos[selected].src;
       video.load();
       drawScreenSlate(videoContext, videos[selected].title);
       if (venue) venue.videoTexture.needsUpdate = true;
-      status.textContent = videos[selected].title;
-      playButton.textContent = 'Start the concert with sound ♡';
-      dialog.classList.remove('is-playing');
+      status.textContent = track.title;
+      playButton.textContent = 'Play with sound';
       if (resume) startVideo();
     });
     trackButtons.append(button);
   });
 
   function startVideo() {
-    video.play().then(() => {
-      playing = true;
-      dialog.classList.add('is-playing');
-      playButton.textContent = 'Pause concert';
-      status.textContent = 'The music is playing. You have the best view in the house.';
-    }).catch((error) => {
-      playing = false;
-      dialog.classList.remove('is-playing');
-      playButton.textContent = 'Try playing the concert again';
-      status.textContent = 'The concert video could not be played: ' + error.message;
-    });
+    video
+      .play()
+      .then(() => {
+        playing = true;
+        playButton.textContent = 'Pause';
+        status.textContent = 'Playing · ' + videos[selected].title;
+      })
+      .catch(() => {
+        playing = false;
+        playButton.textContent = 'Retry play';
+        status.textContent = 'Tap Play again to start audio/video.';
+      });
   }
 
   playButton.addEventListener('click', () => {
-    if (playing) {
-      video.pause();
-      return;
-    }
-    startVideo();
+    if (playing) video.pause();
+    else startVideo();
   });
   video.addEventListener('pause', () => {
     playing = false;
-    dialog.classList.remove('is-playing');
-    if (!video.ended) playButton.textContent = 'Resume the concert ♡';
-  });
-  video.addEventListener('play', () => {
-    playing = true;
-    dialog.classList.add('is-playing');
-    playButton.textContent = 'Pause concert';
+    if (!video.ended) playButton.textContent = 'Resume';
   });
   video.addEventListener('ended', () => {
     playing = false;
-    status.textContent = 'That was one for the memory book. Choose the other video or replay this one.';
-    playButton.textContent = 'Replay the concert ♡';
-  });
-  video.addEventListener('error', () => {
-    status.textContent = 'Could not load ' + videos[selected].title + '. Check that the video file is available.';
+    playButton.textContent = 'Replay';
+    status.textContent = 'Song ended · Choose another or replay!';
   });
   video.src = videos[selected].src;
-  dialog.querySelector('.concert-close').addEventListener('click', removeDialog);
+
+  const syncButtons = () => {
+    for (const b of actBtns) {
+      const a = b.dataset.act;
+      if (a === 'shoulders') b.setAttribute('aria-pressed', String(onShoulders));
+      else if (a === 'wave' || a === 'dance' || a === 'kiss') {
+        b.setAttribute('aria-pressed', String(mode === a));
+      }
+    }
+  };
+  syncButtons();
+
+  const doAction = (act) => {
+    if (act === 'shoulders') {
+      onShoulders = !onShoulders;
+      status.textContent = onShoulders
+        ? 'Right on my shoulders — best view in the whole stadium!'
+        : 'Back on the floor together, hand in hand.';
+      syncButtons();
+    } else if (act === 'wave' || act === 'dance' || act === 'kiss') {
+      mode = mode === act ? '' : act;
+      status.textContent =
+        mode === 'wave'
+          ? 'Waving our ARMY bombs under the purple lights!'
+          : mode === 'dance'
+            ? 'Dancing together in the middle of the crowd.'
+            : mode === 'kiss'
+              ? 'A quiet little kiss while the whole stadium sings.'
+              : 'Walk anywhere with WASD or the thumbstick.';
+      syncButtons();
+    } else if (act === 'jump') {
+      if (jumpY <= 0.02) jumpVel = 4.6;
+      venue?.triggerCheer();
+      status.textContent = 'The whole stadium cheered with you!';
+    } else if (act === 'confetti') {
+      spawnConfetti(58);
+      venue?.triggerCheer();
+      status.textContent = 'Purple & gold confetti everywhere!';
+    }
+  };
+
+  actBtns.forEach((b) => (b.onclick = () => doAction(b.dataset.act)));
+
+  // Keyboard controls
+  const onKeyDown = (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'escape') return dialog.close();
+    keys[k] = true;
+    if (k === ' ') {
+      e.preventDefault();
+      doAction('jump');
+    } else if (k === 'f') doAction('shoulders');
+    else if (k === 'e') doAction('wave');
+    else if (k === 'g') doAction('dance');
+    else if (k === 'h') doAction('kiss');
+    else if (k === 'c') doAction('confetti');
+  };
+  const onKeyUp = (e) => delete keys[e.key.toLowerCase()];
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  // Touch virtual thumbstick
+  let joyId = null;
+  const setJoy = (cx, cy) => {
+    const r = joyEl.getBoundingClientRect();
+    const maxR = r.width * 0.36;
+    let dx = cx - (r.left + r.width / 2);
+    let dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      dx = (dx / d) * maxR;
+      dy = (dy / d) * maxR;
+    }
+    joyX = dx / maxR;
+    joyY = dy / maxR;
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
+  const resetJoy = () => {
+    joyId = null;
+    joyX = 0;
+    joyY = 0;
+    joyKnob.style.transform = '';
+  };
+  joyEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    joyId = e.pointerId;
+    joyEl.setPointerCapture(e.pointerId);
+    setJoy(e.clientX, e.clientY);
+  });
+  joyEl.addEventListener('pointermove', (e) => {
+    if (e.pointerId === joyId) setJoy(e.clientX, e.clientY);
+  });
+  joyEl.addEventListener('pointerup', resetJoy);
+  joyEl.addEventListener('pointercancel', resetJoy);
+
+  // Smooth drag-to-orbit camera on canvas
+  let dragId = null,
+    dragX = 0,
+    dragY = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    dragId = e.pointerId;
+    dragX = e.clientX;
+    dragY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dragId) return;
+    camYaw -= (e.clientX - dragX) * 0.0065;
+    camPitch = clamp(camPitch + (e.clientY - dragY) * 0.0045, 0.06, 0.72);
+    dragX = e.clientX;
+    dragY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => (dragId = null));
+  canvas.addEventListener('wheel', (e) => {
+    camDist = clamp(camDist + e.deltaY * 0.008, 4.2, 16.5);
+  }, { passive: true });
+
+  dialog.querySelector('.concert-zoom-in').onclick = () => (camDist = clamp(camDist - 1.4, 4.2, 16.5));
+  dialog.querySelector('.concert-zoom-out').onclick = () => (camDist = clamp(camDist + 1.4, 4.2, 16.5));
+  dialog.querySelector('.concert-close').onclick = () => dialog.close();
+
   document.body.append(dialog);
   dialog.showModal();
 
   try {
     scene = new tools.Scene();
-    camera = new tools.Camera(40, 1, 0.1, 90);
-    const adjustZoom = (amount) => {
-      camera.fov = Math.max(30, Math.min(64, camera.fov + amount));
-      camera.updateProjectionMatrix();
-    };
-    dialog.querySelector('.concert-zoom-in').addEventListener('click', () => adjustZoom(-4));
-    dialog.querySelector('.concert-zoom-out').addEventListener('click', () => adjustZoom(4));
+    camera = new tools.Camera(48, 1, 0.1, 100);
     renderer = tools.Renderer(canvas);
-    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     venue = buildVenue(scene, tools, videoCanvas);
     pair = actors.map((actor) => cloneActor(actor, scene));
 
     const her = pair[0];
     const him = pair[1];
-    him.root.scale.multiplyScalar(1.55);
-    her.root.scale.multiplyScalar(1.55);
-    him.root.position.set(-0.72, 0, 9.2);
-    him.root.rotation.y = Math.PI;
-    her.root.position.set(-0.72, 1.1, 9.8);
-    her.root.rotation.y = Math.PI;
-    for (const limb of her.rig.limbs) {
-      limb.hip.rotation.x = -1.0;
-      limb.knee.rotation.x = 1.25;
-      limb.foot.rotation.x = -0.2;
-    }
-    scene.updateMatrixWorld(true);
-    camera.position.set(0, 7.3, 23);
-    camera.lookAt(0, 3.0, -7);
+    const scale = 1.48;
+    him.root.scale.setScalar(scale);
+    her.root.scale.setScalar(scale);
+
+    // Give BOTH characters glowing handheld ARMY bombs!
+    const herBomb = attachArmyBomb(her.rig, 1, tools);
+    const himBomb = attachArmyBomb(him.rig, 1, tools);
 
     const resize = () => {
-      const width = Math.max(1, canvas.clientWidth);
-      const height = Math.max(1, canvas.clientHeight);
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
+      const w = Math.max(1, canvas.clientWidth);
+      const h = Math.max(1, canvas.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
     resize();
     window.addEventListener('resize', resize);
 
+    let lastNow = performance.now();
     const render = (now) => {
+      if (closed) return;
       frame = requestAnimationFrame(render);
-      const time = reducedMotion ? 0 : now / 1000;
+      const dt = Math.min(0.05, (now - lastNow) * 0.001);
+      lastNow = now;
+      const t = now * 0.001;
+
       if (video.readyState >= 2 && !video.paused && video.videoWidth) {
         videoContext.drawImage(video, 0, 0, videoCanvas.width, videoCanvas.height);
         venue.videoTexture.needsUpdate = true;
       }
-      venue.tick(time);
-      him.rig.chest.rotation.x = Math.sin(time * 2) * 0.035;
-      him.rig.head.rotation.y = Math.sin(time * 0.8) * 0.05;
-      her.rig.chest.rotation.z = Math.sin(time * 2.4) * 0.045;
-      her.rig.head.rotation.y = Math.sin(time * 1.1) * 0.18;
-      her.root.position.y = 1.1 + Math.sin(time * 2) * 0.035;
-      scene.updateMatrixWorld(true);
-      reach(
-        him.rig,
-        -1,
-        him.root.position.clone().set(-1.02, 2.15, 8.9),
-        0.94,
-        'wide',
-      );
-      reach(
-        him.rig,
-        1,
-        him.root.position.clone().set(-0.42, 2.15, 8.9),
-        0.94,
-        'wide',
-      );
-      reach(
-        her.rig,
-        -1,
-        her.root.position.clone().set(-1.04, 4.25, 9.45),
-        0.82,
-        'wide',
-      );
-      reach(
-        her.rig,
-        1,
-        her.root.position.clone().set(-0.37, 4.4 + Math.sin(time * 2.6) * 0.12, 9.45),
-        0.82,
-        'wide',
-      );
+
+      // Compute movement input relative to camera yaw
+      let ix = joyX + (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+      let iy = joyY + (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+      const mag = Math.hypot(ix, iy);
+      let speed = 0;
+      if (mag > 0.08) {
+        ix /= Math.max(1, mag);
+        iy /= Math.max(1, mag);
+        const s = Math.sin(camYaw),
+          c = Math.cos(camYaw);
+        const vx = ix * c + iy * s;
+        const vz = -ix * s + iy * c;
+        const moveSpd = 4.6;
+        pos.x = clamp(pos.x + vx * moveSpd * dt, -2.55, 2.55);
+        pos.z = clamp(pos.z + vz * moveSpd * dt, -2.75, 13.0);
+        pos.yaw = Math.atan2(vx, vz);
+        speed = Math.min(1, mag);
+      }
+
+      // Jump physics
+      if (jumpY > 0 || jumpVel > 0) {
+        jumpY += jumpVel * dt;
+        jumpVel -= 14.5 * dt;
+        if (jumpY <= 0) {
+          jumpY = 0;
+          jumpVel = 0;
+        }
+      }
+
+      // Smooth shoulder lift blend (0 = standing hand-in-hand, 1 = seated right on Aryan's shoulders!)
+      shoulderBlend += ((onShoulders ? 1 : 0) - shoulderBlend) * (1 - Math.exp(-dt * 6.5));
+
+      const walkSwing = speed > 0.05 ? Math.sin(t * 9.5) * speed : 0;
+      const danceSway = mode === 'dance' ? Math.sin(t * 2.8) : 0;
+      const kissT = mode === 'kiss' ? 1 : 0;
+
+      // Aryan position & smooth facing
+      him.root.position.set(pos.x - (1 - shoulderBlend) * 0.48, jumpY, pos.z);
+      const targetYaw = speed > 0.05 ? pos.yaw : Math.PI;
+      him.root.rotation.y += Math.atan2(Math.sin(targetYaw - him.root.rotation.y), Math.cos(targetYaw - him.root.rotation.y)) * (1 - Math.exp(-dt * 8));
+
+      // Kritika rides RIGHT on top of Aryan's shoulders (y = +1.36) when lifted, or walks beside him!
+      const sideOff = (1 - shoulderBlend) * 0.48;
+      const seatY = shoulderBlend * 1.42;
+      const bounceY = shoulderBlend * Math.abs(Math.sin(t * (mode === 'wave' ? 4.4 : 2.6))) * 0.06;
+      her.root.position.set(pos.x + sideOff, jumpY + seatY + bounceY, pos.z - shoulderBlend * 0.04);
+      her.root.rotation.y = him.root.rotation.y + kissT * (1 - shoulderBlend) * -0.9;
+
+      // Animate Aryan limbs cleanly
+      him.rig.chest.rotation.z = danceSway * 0.07;
+      him.rig.chest.rotation.x = kissT * 0.14 + speed * 0.06;
+      for (const l of him.rig.limbs) {
+        l.hip.rotation.x = walkSwing * l.s * 0.45;
+        l.knee.rotation.x = Math.max(0, -walkSwing * l.s) * 0.35;
+        if (onShoulders) {
+          // Holding her legs comfortably forward on his shoulders!
+          l.arm.rotation.x = -0.82;
+          l.arm.rotation.z = l.s * 0.24;
+          l.elbow.rotation.x = -0.95;
+        } else if (mode === 'wave' && l.s > 0) {
+          l.arm.rotation.x = -2.25 + Math.sin(t * 5.2) * 0.28;
+          l.arm.rotation.z = 0.28 + Math.cos(t * 5.2) * 0.2;
+          l.elbow.rotation.x = -0.25;
+        } else {
+          l.arm.rotation.x = -walkSwing * l.s * 0.4 - kissT * 0.9;
+          l.arm.rotation.z = l.s * 0.14;
+          l.elbow.rotation.x = -0.35 - kissT * 0.6;
+        }
+      }
+
+      // Animate Kritika limbs cleanly
+      her.rig.chest.rotation.z = danceSway * 0.08 + Math.sin(t * 2.2) * 0.04 * shoulderBlend;
+      her.rig.chest.rotation.x = kissT * 0.12;
+      her.rig.head.rotation.y = Math.sin(t * 1.1) * 0.12 * (1 - kissT);
+      for (const l of her.rig.limbs) {
+        if (shoulderBlend > 0.3) {
+          // Seated naturally straddling shoulders
+          l.hip.rotation.x = -1.28;
+          l.hip.rotation.z = l.s * 0.36;
+          l.knee.rotation.x = 1.48;
+        } else {
+          l.hip.rotation.x = -walkSwing * l.s * 0.45;
+          l.hip.rotation.z = l.s * 0.05;
+          l.knee.rotation.x = Math.max(0, walkSwing * l.s) * 0.35;
+        }
+        if (mode === 'wave') {
+          l.arm.rotation.x = -2.35 + Math.sin(t * 5.6 + l.s) * 0.26;
+          l.arm.rotation.z = l.s * (0.34 + Math.cos(t * 5.6) * 0.24);
+          l.elbow.rotation.x = -0.22;
+        } else if (mode === 'dance') {
+          l.arm.rotation.x = -1.1 + Math.sin(t * 2.8 + l.s) * 0.3;
+          l.arm.rotation.z = l.s * 0.45;
+          l.elbow.rotation.x = -0.65;
+        } else if (mode === 'kiss') {
+          l.arm.rotation.x = -1.15;
+          l.arm.rotation.z = l.s * 0.15;
+          l.elbow.rotation.x = -1.0;
+        } else {
+          l.arm.rotation.x = -0.35;
+          l.arm.rotation.z = l.s * 0.18;
+          l.elbow.rotation.x = -0.5;
+        }
+      }
+
+      if (herBomb) herBomb.stick.visible = mode === 'wave' || onShoulders;
+      if (himBomb) himBomb.stick.visible = mode === 'wave' && !onShoulders;
+
+      venue.tick(t, dt);
+
+      // Smooth orbit camera trailing behind/around the couple facing the big stage!
+      const lookY = 2.6 + shoulderBlend * 0.8 + jumpY * 0.5;
+      const cx = pos.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+      const cy = lookY + Math.sin(camPitch) * camDist;
+      const cz = pos.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+      camera.position.set(cx, Math.max(1.4, cy), cz);
+      camera.lookAt(pos.x, lookY + 0.5, pos.z - 5.2);
+
       renderer.render(scene, camera);
     };
     frame = requestAnimationFrame(render);
-    dialog.addEventListener('close', () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', resize);
-      renderer.dispose();
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      dialog.remove();
-    }, { once: true });
-  } catch (error) {
-    console.error('Could not create the 3D BTS concert scene.', error);
-    status.textContent = 'The 3D concert scene could not be started. Please reload and try again.';
-    dialog.addEventListener('close', () => {
-      if (frame) cancelAnimationFrame(frame);
-      renderer?.dispose();
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      dialog.remove();
-    }, { once: true });
-  }
 
+    dialog.addEventListener(
+      'close',
+      () => {
+        closed = true;
+        cancelAnimationFrame(frame);
+        window.removeEventListener('resize', resize);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+        renderer.dispose();
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        dialog.remove();
+      },
+      { once: true },
+    );
+  } catch (err) {
+    console.error('Concert error:', err);
+    status.textContent = 'Could not start the 3D concert scene.';
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  }
 }
