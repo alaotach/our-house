@@ -46,26 +46,123 @@ function attachArmyBomb(rig, side, tools) {
   if (!limb) return null;
   const stick = ut(limb.elbow, 0, -0.28, 0.04);
   stick.rotation.x = Math.PI * 0.42;
-  // Handle + silver ring + glowing translucent bulb
-  Q(stick, 0, 0.06, 0, 0.028, 0.14, 0.028, 0x201a2a);
-  Q(stick, 0, 0.13, 0, 0.036, 0.018, 0.036, 0xe8c98e);
-  const bulb = Kt(stick, 0, 0.195, 0, 0.072, 0.072, 0.072, Ye(0xdca8ff));
+  // Matte black handle, red power button, metallic silver ring
+  Q(stick, 0, 0.06, 0, 0.03, 0.16, 0.03, 0x1d1726);
+  Kt(stick, 0, 0.06, 0.017, 0.012, 0.012, 0.008, Ye(0xff5e7e));
+  Q(stick, 0, 0.142, 0, 0.04, 0.02, 0.04, 0xd8dce4);
+  // Signature clear globe with glowing pulsing purple core + soft aura
+  const bulb = Kt(stick, 0, 0.215, 0, 0.088, 0.088, 0.088, Ye(0xdca8ff));
+  const core = Kt(stick, 0, 0.215, 0, 0.048, 0.048, 0.048, Ye(0xffffff));
   const halo = Kt(
     stick,
     0,
-    0.195,
+    0.215,
     0,
-    0.135,
-    0.135,
-    0.135,
+    0.16,
+    0.16,
+    0.16,
     new tools.MeshBasicMaterial({
       color: 0xc98eff,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.34,
       depthWrite: false,
     }),
   );
-  return { stick, bulb, halo };
+  // Tiny purple wrist strap ribbon
+  Q(stick, 0.014, -0.028, 0, 0.01, 0.065, 0.012, 0x9e6ad6).rotation.z = 0.25;
+  return { stick, bulb, core, halo };
+}
+
+/**
+ * Generates a crisp BTS graphic tee canvas texture with logo bars & ARMY 0613 lettering.
+ */
+function makeBtsShirtTexture(isHer, tools) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = isHer ? '#7a49c4' : '#2a203b';
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle collar stripe
+  ctx.fillStyle = isHer ? '#f3dcff' : '#9c6ae0';
+  ctx.fillRect(0, 0, 512, 26);
+  // Minimalist white BTS door-logo geometric bars
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(206, 128);
+  ctx.lineTo(250, 152);
+  ctx.lineTo(250, 290);
+  ctx.lineTo(206, 308);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(306, 128);
+  ctx.lineTo(262, 152);
+  ctx.lineTo(262, 290);
+  ctx.lineTo(306, 308);
+  ctx.closePath();
+  ctx.fill();
+  // Crisp printed lettering
+  ctx.fillStyle = isHer ? '#fff5ff' : '#e6c8ff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 54px Georgia, serif';
+  ctx.fillText('BTS', 256, 376);
+  ctx.fillStyle = '#f5cb78';
+  ctx.font = '600 28px DM, sans-serif';
+  ctx.fillText(isHer ? 'ARMY  ·  0613' : 'FOR MY LOVE  ·  0613', 256, 420);
+  const tex = new tools.CanvasTexture(c);
+  tex.colorSpace = tools.SRGBColorSpace || tex.colorSpace;
+  return tex;
+}
+
+/**
+ * Dresses the cloned concert avatar in BTS merch: graphic tee, lanyard & glowing headband!
+ */
+function attachBtsMerch(rig, isHer, tools) {
+  const { ut, Q, Kt, Ye, Mesh, PlaneGeometry, MeshBasicMaterial } = tools;
+  const group = ut(rig.chest, 0, 0.25, 0);
+  const teeTex = makeBtsShirtTexture(isHer, tools);
+  const teeColor = isHer ? 0x7a49c4 : 0x2a203b;
+  // Oversized BTS graphic T-shirt shell over torso
+  Q(group, 0, 0.01, 0, isHer ? 0.365 : 0.415, isHer ? 0.5 : 0.56, isHer ? 0.245 : 0.275, teeColor);
+  // Crisp back print (visible right behind her from the concert camera!)
+  const backPrint = new Mesh(
+    new PlaneGeometry(isHer ? 0.31 : 0.35, isHer ? 0.36 : 0.4),
+    new MeshBasicMaterial({ map: teeTex }),
+  );
+  backPrint.position.set(0, 0.02, isHer ? -0.128 : -0.143);
+  backPrint.rotation.y = Math.PI;
+  group.add(backPrint);
+  // Matching front print
+  const frontPrint = new Mesh(
+    new PlaneGeometry(isHer ? 0.28 : 0.32, isHer ? 0.32 : 0.36),
+    new MeshBasicMaterial({ map: teeTex }),
+  );
+  frontPrint.position.set(0, 0.02, isHer ? 0.128 : 0.143);
+  group.add(frontPrint);
+  // Short T-shirt sleeves
+  for (const s of [-1, 1]) {
+    Q(group, s * (isHer ? 0.23 : 0.265), 0.15, 0, 0.12, 0.19, 0.135, teeColor).rotation.z = s * 0.22;
+  }
+  // Golden VIP concert lanyard badge hanging over shirt
+  Q(group, 0, -0.05, isHer ? 0.134 : 0.15, 0.08, 0.11, 0.012, 0xf5cb78);
+
+  // Cute glowing purple concert headband perched on top of Kritika's head
+  let headband = null;
+  if (isHer && rig.head) {
+    headband = ut(rig.head, 0, 0.24, 0.01);
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.22;
+      Q(headband, Math.sin(a) * 0.14, Math.cos(a) * 0.04, 0, 0.045, 0.02, 0.026, 0x9b6ae0).rotation.z = -a;
+    }
+    const earMat = Ye(0xe4b8ff);
+    for (const s of [-1, 1]) {
+      const ear = Kt(headband, s * 0.105, 0.12, 0, 0.055, 0.085, 0.032, earMat);
+      ear.rotation.z = -s * 0.24;
+    }
+  }
+
+  return { group, headband };
 }
 
 function buildVenue(scene, tools, videoCanvas) {
@@ -345,6 +442,7 @@ export function openBtsConcert({ actors, ...tools }) {
 
       <div class="concert-actionbar" aria-label="Concert interactions">
         <button type="button" class="ca-btn" data-act="shoulders" aria-pressed="false">Shoulders</button>
+        <button type="button" class="ca-btn" data-act="merch" aria-pressed="true">BTS Merch</button>
         <button type="button" class="ca-btn" data-act="wave" aria-pressed="false">Wave</button>
         <button type="button" class="ca-btn" data-act="jump">Jump</button>
         <button type="button" class="ca-btn" data-act="dance" aria-pressed="false">Dance</button>
@@ -382,6 +480,7 @@ export function openBtsConcert({ actors, ...tools }) {
 
   // Interactive concert state!
   let onShoulders = true; // start lifted onto Aryan's shoulders for instant magic!
+  let merchOn = true; // start dressed in matching BTS concert tees, headband & ARMY bombs!
   let shoulderBlend = 1;
   let mode = 'wave'; // 'wave' | 'dance' | 'kiss' | ''
   let jumpVel = 0;
@@ -458,6 +557,7 @@ export function openBtsConcert({ actors, ...tools }) {
     for (const b of actBtns) {
       const a = b.dataset.act;
       if (a === 'shoulders') b.setAttribute('aria-pressed', String(onShoulders));
+      else if (a === 'merch') b.setAttribute('aria-pressed', String(merchOn));
       else if (a === 'wave' || a === 'dance' || a === 'kiss') {
         b.setAttribute('aria-pressed', String(mode === a));
       }
@@ -471,6 +571,12 @@ export function openBtsConcert({ actors, ...tools }) {
       status.textContent = onShoulders
         ? 'Right on my shoulders — best view in the whole stadium!'
         : 'Back on the floor together, hand in hand.';
+      syncButtons();
+    } else if (act === 'merch') {
+      merchOn = !merchOn;
+      status.textContent = merchOn
+        ? 'Matching BTS concert tees, headband & ARMY bombs on!'
+        : 'Switched back to your house outfits.';
       syncButtons();
     } else if (act === 'wave' || act === 'dance' || act === 'kiss') {
       mode = mode === act ? '' : act;
@@ -591,9 +697,11 @@ export function openBtsConcert({ actors, ...tools }) {
     him.root.scale.setScalar(scale);
     her.root.scale.setScalar(scale);
 
-    // Give BOTH characters glowing handheld ARMY bombs!
+    // Give BOTH characters glowing handheld ARMY bombs + matching BTS concert merch!
     const herBomb = attachArmyBomb(her.rig, 1, tools);
     const himBomb = attachArmyBomb(him.rig, 1, tools);
+    const herMerch = attachBtsMerch(her.rig, true, tools);
+    const himMerch = attachBtsMerch(him.rig, false, tools);
 
     const resize = () => {
       const w = Math.max(1, canvas.clientWidth);
@@ -722,8 +830,22 @@ export function openBtsConcert({ actors, ...tools }) {
         }
       }
 
-      if (herBomb) herBomb.stick.visible = mode === 'wave' || onShoulders;
-      if (himBomb) himBomb.stick.visible = mode === 'wave' && !onShoulders;
+      if (herMerch) {
+        herMerch.group.visible = merchOn;
+        if (herMerch.headband) herMerch.headband.visible = merchOn;
+      }
+      if (himMerch) himMerch.group.visible = merchOn;
+
+      // Always keep her ARMY bomb glowing in her hand at the concert!
+      const pulse = 0.92 + 0.2 * Math.sin(t * 5.2);
+      if (herBomb) {
+        herBomb.stick.visible = true;
+        herBomb.halo.scale.setScalar(pulse);
+      }
+      if (himBomb) {
+        himBomb.stick.visible = !onShoulders || mode === 'wave';
+        himBomb.halo.scale.setScalar(pulse);
+      }
 
       venue.tick(t, dt);
 
