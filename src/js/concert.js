@@ -165,109 +165,87 @@ function attachBtsMerch(rig, isHer, tools) {
   return { group, headband };
 }
 
-function makeNebulaTexture(tools, { width = 1024, height = 512, text = '', burst = 'center' } = {}) {
+function makeNebulaTexture(tools, { width = 2048, height = 384, text = '' } = {}) {
   const c = document.createElement('canvas');
   c.width = width;
   c.height = height;
   const ctx = c.getContext('2d');
 
-  // Deep midnight-indigo cosmic base
-  const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, '#07041c');
-  bg.addColorStop(0.28, '#1b1152');
-  bg.addColorStop(0.5, '#3b2482');
-  bg.addColorStop(0.75, '#191454');
-  bg.addColorStop(1, '#08051c');
+  // Deep velvety cosmic night base (no stiff stripes!)
+  const bg = ctx.createLinearGradient(0, 0, width, 0);
+  bg.addColorStop(0, '#040314');
+  bg.addColorStop(0.22, '#0d0a36');
+  bg.addColorStop(0.5, '#1a104e');
+  bg.addColorStop(0.78, '#0c0d38');
+  bg.addColorStop(1, '#040314');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Layered cyan-blue, electric violet & rose nebula clouds
-  const clouds =
-    burst === 'left'
-      ? [
-          [width * 0.72, height * 0.56, width * 0.65, 'rgba(130, 88, 255, 0.78)'],
-          [width * 0.58, height * 0.38, width * 0.48, 'rgba(56, 178, 255, 0.62)'],
-          [width * 0.85, height * 0.72, width * 0.5, 'rgba(235, 130, 255, 0.55)'],
-        ]
-      : burst === 'right'
-        ? [
-            [width * 0.28, height * 0.56, width * 0.65, 'rgba(130, 88, 255, 0.78)'],
-            [width * 0.42, height * 0.38, width * 0.48, 'rgba(56, 178, 255, 0.62)'],
-            [width * 0.15, height * 0.72, width * 0.5, 'rgba(235, 130, 255, 0.55)'],
-          ]
-        : [
-            [width * 0.5, height * 0.52, width * 0.42, 'rgba(162, 118, 255, 0.85)'],
-            [width * 0.3, height * 0.44, width * 0.32, 'rgba(58, 178, 255, 0.65)'],
-            [width * 0.7, height * 0.44, width * 0.32, 'rgba(72, 152, 255, 0.65)'],
-            [width * 0.5, height * 0.72, width * 0.34, 'rgba(244, 146, 255, 0.62)'],
-          ];
-
-  for (const [cx, cy, r, col] of clouds) {
-    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
-    g.addColorStop(0, col);
-    g.addColorStop(0.45, col.replace(/0\.\d+\)/, '0.28)'));
-    g.addColorStop(1, 'rgba(12, 6, 36, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, width, height);
-  }
-
-  // Diagonal light beams / cosmic flare streaks
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const beamCount = burst === 'center' ? 10 : 6;
-  for (let i = 0; i < beamCount; i++) {
-    const frac = i / Math.max(1, beamCount - 1);
-    const x0 = burst === 'left' ? width * 0.92 : burst === 'right' ? width * 0.08 : width * (0.2 + frac * 0.6);
-    const y0 = height * 0.96;
-    const angle = burst === 'left' ? -2.45 + frac * 0.85 : burst === 'right' ? -0.68 - frac * 0.85 : -2.35 + frac * 1.56;
-    const len = width * 0.85;
-    const grad = ctx.createLinearGradient(x0, y0, x0 + Math.cos(angle) * len, y0 + Math.sin(angle) * len);
-    grad.addColorStop(0, 'rgba(255, 244, 255, 0.52)');
-    grad.addColorStop(0.35, 'rgba(148, 128, 255, 0.22)');
-    grad.addColorStop(1, 'rgba(56, 120, 255, 0)');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = width * 0.018;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + Math.cos(angle) * len, y0 + Math.sin(angle) * len);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Sparkling star dust
-  let seed = width * 31 + height * 17 + (burst === 'left' ? 7 : burst === 'right' ? 13 : 3);
+  // Soft organic Milky-Way galaxy nebula puffs
+  let seed = 9187;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (let i = 0; i < 260; i++) {
+  const palette = [
+    'rgba(78, 128, 255, 0.22)',
+    'rgba(138, 76, 255, 0.26)',
+    'rgba(220, 74, 210, 0.16)',
+    'rgba(48, 198, 255, 0.18)',
+  ];
+  for (let i = 0; i < 36; i++) {
+    const cx = width * (0.08 + rand() * 0.84);
+    const cy = height * (0.18 + rand() * 0.64);
+    const rx = height * (0.55 + rand() * 0.9);
+    const col = palette[i % palette.length];
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    g.addColorStop(0, col);
+    g.addColorStop(0.5, col.replace(/0\.\d+\)/, '0.09)'));
+    g.addColorStop(1, 'rgba(6, 4, 24, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - rx, cy - rx, rx * 2, rx * 2);
+  }
+
+  // Subtle glowing center aura behind the BTS wordmark
+  const centerGlow = ctx.createRadialGradient(width * 0.5, height * 0.52, 8, width * 0.5, height * 0.52, height * 1.45);
+  centerGlow.addColorStop(0, 'rgba(255, 92, 184, 0.42)');
+  centerGlow.addColorStop(0.45, 'rgba(130, 82, 255, 0.22)');
+  centerGlow.addColorStop(1, 'rgba(10, 6, 36, 0)');
+  ctx.fillStyle = centerGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Crisp tiny starfield dust
+  for (let i = 0; i < 650; i++) {
     const x = rand() * width;
     const y = rand() * height;
-    const r = 0.7 + rand() * 2.2;
-    const alpha = 0.35 + rand() * 0.65;
-    ctx.fillStyle = i % 5 === 0 ? `rgba(255, 210, 245, ${alpha})` : i % 4 === 0 ? `rgba(170, 224, 255, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+    const r = rand() > 0.94 ? 1.8 : 0.6 + rand() * 0.9;
+    const alpha = 0.28 + rand() * 0.72;
+    ctx.fillStyle =
+      i % 6 === 0
+        ? `rgba(170, 226, 255, ${alpha})`
+        : i % 5 === 0
+          ? `rgba(255, 198, 240, ${alpha})`
+          : `rgba(255, 255, 255, ${alpha})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
 
-  // Optional giant glowing BTS stadium lettering on the overhead ribbon screen
+  // Crisp glowing neon BTS logo right in the center
   if (text) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fontSize = Math.round(height * 0.72);
+    const fontSize = Math.round(height * 0.62);
     ctx.font = `900 ${fontSize}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
-    // Outer soft magenta/violet neon bloom
-    ctx.shadowColor = '#ff3ea5';
-    ctx.shadowBlur = height * 0.24;
-    ctx.fillStyle = '#ff92d0';
-    ctx.fillText(text, width * 0.5, height * 0.52);
-    // Mid white-rose glow
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = height * 0.1;
+    ctx.shadowColor = '#ff2a9d';
+    ctx.shadowBlur = height * 0.26;
+    ctx.fillStyle = '#ff6ec2';
+    ctx.fillText(text, width * 0.5, height * 0.53);
+    ctx.shadowColor = '#ffd0ef';
+    ctx.shadowBlur = height * 0.08;
     ctx.fillStyle = '#fff5fb';
-    ctx.fillText(text, width * 0.5, height * 0.52);
+    ctx.fillText(text, width * 0.5, height * 0.53);
     ctx.restore();
   }
 
@@ -281,32 +259,31 @@ function makeStageFloorTexture(tools) {
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(256, 256, 12, 256, 256, 360);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.22, '#f0d8ff');
-  g.addColorStop(0.48, '#a06aff');
-  g.addColorStop(0.76, '#483fa8');
-  g.addColorStop(1, '#1c1848');
+  const g = ctx.createRadialGradient(256, 256, 10, 256, 256, 360);
+  g.addColorStop(0, '#f8efff');
+  g.addColorStop(0.18, '#c699ff');
+  g.addColorStop(0.45, '#5936b8');
+  g.addColorStop(0.75, '#1e1658');
+  g.addColorStop(1, '#0b0824');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Diagonal shimmer streaks across LED floor tiles
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU;
-    ctx.strokeStyle = i % 2 === 0 ? 'rgba(130, 210, 255, 0.26)' : 'rgba(255, 196, 255, 0.28)';
-    ctx.lineWidth = 18;
+  // Subtle LED starlight speckles on stage deck
+  let seed = 331;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = `rgba(220, 200, 255, ${0.15 + rand() * 0.35})`;
     ctx.beginPath();
-    ctx.moveTo(256, 256);
-    ctx.lineTo(256 + Math.cos(a) * 340, 256 + Math.sin(a) * 340);
-    ctx.stroke();
+    ctx.arc(rand() * 512, rand() * 512, 0.8 + rand() * 1.4, 0, TAU);
+    ctx.fill();
   }
-  ctx.restore();
 
-  // Crisp subtle LED tile grid lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-  ctx.lineWidth = 2;
+  // Crisp subtle LED tile grid
+  ctx.strokeStyle = 'rgba(200, 175, 255, 0.14)';
+  ctx.lineWidth = 1.5;
   for (let p = 64; p < 512; p += 64) {
     ctx.beginPath();
     ctx.moveTo(p, 0);
@@ -325,53 +302,60 @@ function makeStageFloorTexture(tools) {
 
 function makeBowlCrowdTexture(tools) {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
+  c.width = 2048;
+  c.height = 1024;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0d0914';
-  ctx.fillRect(0, 0, 1024, 512);
+  // Dark realistic stadium concrete bowl
+  ctx.fillStyle = '#07050c';
+  ctx.fillRect(0, 0, 2048, 1024);
 
-  // Subtle horizontal seating deck shadow bands & warm concourse ribbons
+  // Subtle dark horizontal stadium seating rows for architectural depth
+  for (let y = 0; y < 1024; y += 14) {
+    ctx.fillStyle = y % 28 === 0 ? 'rgba(22, 16, 36, 0.55)' : 'rgba(10, 7, 18, 0.45)';
+    ctx.fillRect(0, y, 2048, 7);
+  }
+
+  // Warm recessed golden concourse walkways separating lower / club / upper decks
   const bands = [
-    { y: 158, h: 12, col: 'rgba(255, 206, 148, 0.62)' },
-    { y: 312, h: 14, col: 'rgba(255, 210, 155, 0.72)' },
-    { y: 454, h: 10, col: 'rgba(185, 138, 255, 0.45)' },
+    { y: 318, h: 18, col: 'rgba(255, 198, 132, 0.55)' },
+    { y: 650, h: 20, col: 'rgba(255, 204, 142, 0.62)' },
   ];
   for (const b of bands) {
     const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
-    g.addColorStop(0, 'rgba(255, 224, 180, 0.08)');
+    g.addColorStop(0, 'rgba(0, 0, 0, 0.9)');
     g.addColorStop(0.5, b.col);
-    g.addColorStop(1, 'rgba(20, 12, 34, 0.1)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, b.y, 1024, b.h);
+    ctx.fillRect(0, b.y, 2048, b.h);
   }
 
-  // Vertical aisle walkways breaking up the seating bowl
-  ctx.fillStyle = 'rgba(12, 8, 20, 0.85)';
-  for (let x = 32; x < 1024; x += 64) {
-    ctx.fillRect(x, 0, 8, 512);
+  // Crisp narrow vertical aisle stairs breaking the bowl into real seating sections
+  ctx.fillStyle = '#050308';
+  for (let x = 64; x < 2048; x += 128) {
+    ctx.fillRect(x, 0, 14, 1024);
   }
 
-  // Thousands of shimmering purple, white & warm-gold ARMY bomb dots
+  // Dense ocean of TINY razor-sharp twinkling ARMY bomb pinpoints (1–2.2px!)
   let seed = 4207;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (let i = 0; i < 4200; i++) {
-    const x = rand() * 1024;
-    const y = rand() * 504;
-    if (bands.some((b) => y >= b.y - 3 && y <= b.y + b.h + 3)) continue;
+  for (let i = 0; i < 16000; i++) {
+    const x = rand() * 2048;
+    const y = rand() * 1024;
+    if (bands.some((b) => y >= b.y - 6 && y <= b.y + b.h + 6)) continue;
+    if (x % 128 > 64 && x % 128 < 78) continue;
     const pick = rand();
-    const r = pick > 0.86 ? 2.2 : 1.0 + rand() * 1.1;
+    const r = pick > 0.9 ? 1.8 : 0.75 + rand() * 0.75;
     const col =
-      pick > 0.9
-        ? 'rgba(255, 252, 255, 0.95)'
-        : pick > 0.72
-          ? 'rgba(255, 214, 168, 0.78)'
-          : pick > 0.36
-            ? 'rgba(218, 174, 255, 0.8)'
-            : 'rgba(164, 118, 232, 0.56)';
+      pick > 0.92
+        ? 'rgba(255, 250, 255, 0.96)'
+        : pick > 0.76
+          ? 'rgba(255, 214, 170, 0.78)'
+          : pick > 0.34
+            ? 'rgba(216, 170, 255, 0.82)'
+            : 'rgba(148, 104, 224, 0.56)';
     ctx.fillStyle = col;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
@@ -462,7 +446,7 @@ function buildVenue(scene, tools, videoCanvas) {
     Q(scene, 0, 27.4, z, 60, 0.3, 0.26, 0x262638);
   }
 
-  // MASSIVE MULTI-TIERED CURVED STADIUM BOWL WITH THOUSANDS OF TWINKLING ARMY BOMBS
+  // MASSIVE MULTI-TIERED CURVED STADIUM BOWL WITH THOUSANDS OF TINY TWINKLING ARMY BOMBS
   const bowlTex = makeBowlCrowdTexture(tools);
   const bowlMat = new MeshBasicMaterial({ map: bowlTex, toneMapped: false, side: 2 });
   addCurvedBand(scene, tools, {
@@ -470,66 +454,66 @@ function buildVenue(scene, tools, videoCanvas) {
     height: 15.8,
     y: 7.4,
     thetaSpan: Math.PI * 1.48,
-    segments: 24,
+    segments: 32,
     material: bowlMat,
     zOffset: -2.0,
-    tilt: 0.14,
+    tilt: 0,
   });
   // Secondary upper-deck stadium fascia & warm concourse glow ring
-  const upperBandMat = new MeshBasicMaterial({ map: bowlTex, toneMapped: false, side: 2, color: 0xd9c9f2 });
+  const upperBandMat = new MeshBasicMaterial({ map: bowlTex, toneMapped: false, side: 2, color: 0xcab8eb });
   addCurvedBand(scene, tools, {
-    radius: 36.2,
-    height: 7.5,
-    y: 18.2,
+    radius: 35.8,
+    height: 7.8,
+    y: 18.6,
     thetaSpan: Math.PI * 1.48,
-    segments: 24,
+    segments: 32,
     material: upperBandMat,
     zOffset: -2.0,
-    tilt: 0.08,
+    tilt: 0,
   });
-  // Glowing golden concourse divider strips between stadium tiers
-  const concourseMat = new MeshBasicMaterial({ color: 0xffd19c, transparent: true, opacity: 0.42, side: 2 });
-  for (const ry of [4.8, 9.6, 14.8]) {
+  // Subtle warm golden concourse divider strips between stadium tiers
+  const concourseMat = new MeshBasicMaterial({ color: 0xffcf94, transparent: true, opacity: 0.34, side: 2 });
+  for (const ry of [5.2, 10.2, 15.0]) {
     addCurvedBand(scene, tools, {
-      radius: 33.4 + (ry - 4.8) * 0.18,
-      height: 0.28,
+      radius: 34.1,
+      height: 0.22,
       y: ry,
-      thetaSpan: Math.PI * 1.42,
-      segments: 22,
+      thetaSpan: Math.PI * 1.46,
+      segments: 32,
       material: concourseMat,
       zOffset: -2.0,
     });
   }
 
   // GIANT CURVED OVERHEAD PANORAMIC "BTS" RIBBON SCREEN
-  const ribbonTex = makeNebulaTexture(tools, { width: 2048, height: 384, text: 'BTS', burst: 'center' });
+  const ribbonTex = makeNebulaTexture(tools, { width: 2048, height: 384, text: 'BTS' });
   const ribbonMat = new MeshBasicMaterial({ map: ribbonTex, toneMapped: false, side: 2 });
   addCurvedBand(scene, tools, {
     radius: 29.8,
-    height: 5.4,
-    y: 20.6,
+    height: 5.2,
+    y: 20.4,
     thetaSpan: Math.PI * 0.64,
-    segments: 18,
+    segments: 28,
     material: ribbonMat,
     zOffset: -4.2,
   });
-  // Sleek dark steel bezel above and below the overhead BTS ribbon screen
-  const bezelMat = new MeshBasicMaterial({ color: 0x07050c, side: 2 });
+  // Sleek curved dark bezel matching the ribbon width exactly
+  const bezelMat = new MeshBasicMaterial({ color: 0x05030a, side: 2 });
   addCurvedBand(scene, tools, {
-    radius: 30.0,
-    height: 0.65,
-    y: 23.5,
-    thetaSpan: Math.PI * 0.68,
-    segments: 18,
+    radius: 29.95,
+    height: 0.52,
+    y: 23.22,
+    thetaSpan: Math.PI * 0.642,
+    segments: 28,
     material: bezelMat,
     zOffset: -4.2,
   });
   addCurvedBand(scene, tools, {
-    radius: 30.0,
-    height: 0.65,
-    y: 17.7,
-    thetaSpan: Math.PI * 0.68,
-    segments: 18,
+    radius: 29.95,
+    height: 0.52,
+    y: 17.58,
+    thetaSpan: Math.PI * 0.642,
+    segments: 28,
     material: bezelMat,
     zOffset: -4.2,
   });
@@ -557,33 +541,31 @@ function buildVenue(scene, tools, videoCanvas) {
   }
   Q(scene, 0, 0.88, 2.35, 5.6, 0.06, 0.08, 0xd8bfff);
 
-  // TRIPTYCH 3-PANEL MASSIVE MAIN STAGE LED SCREENS + LINE-ARRAY SPEAKERS
-  // Center giant LED video screen (plays the live concert video!)
-  Q(scene, 0, 6.2, -18.6, 17.0, 9.8, 0.4, 0x0b0812);
+  // TRIPTYCH 3-PANEL MASSIVE MAIN STAGE LED SCREENS (ALL 3 PLAY THE LIVE VIDEO!)
   const videoTexture = new CanvasTexture(videoCanvas);
   videoTexture.colorSpace = tools.SRGBColorSpace || videoTexture.colorSpace;
-  const screen = new Mesh(
-    new PlaneGeometry(16.2, 9.0),
-    new MeshBasicMaterial({ map: videoTexture, toneMapped: false }),
-  );
+  const videoScreenMat = new MeshBasicMaterial({ map: videoTexture, toneMapped: false });
+
+  // Center giant LED video screen
+  Q(scene, 0, 6.2, -18.6, 17.0, 9.8, 0.4, 0x07050c);
+  const screen = new Mesh(new PlaneGeometry(16.2, 9.0), videoScreenMat);
   screen.position.set(0, 6.2, -18.36);
   scene.add(screen);
 
-  // Left & Right cosmic nebula wing LED screens framing the center screen
+  // Left & Right wing LED screens ALSO playing the live video in sync!
   const wingPanels = [];
   for (const side of [-1, 1]) {
-    const tex = makeNebulaTexture(tools, {
-      width: 768,
-      height: 640,
-      burst: side < 0 ? 'left' : 'right',
+    const wpMat = new MeshBasicMaterial({
+      map: videoTexture,
+      toneMapped: false,
+      color: 0xe6d6ff,
     });
-    const wpMat = new MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, opacity: 0.96 });
     const g = ut(scene, side * 14.3, 6.1, -17.3);
     g.rotation.y = -side * 0.14;
-    Q(g, 0, 0, -0.22, 10.2, 9.4, 0.36, 0x0a0710);
-    g.add(new Mesh(new PlaneGeometry(9.6, 8.8), wpMat));
-    // Outer electric-blue vertical accent LED strip
-    Q(g, side * 5.65, 0, 0.05, 1.35, 9.1, 0.18, Ye(0x1f62ff));
+    Q(g, 0, 0, -0.22, 10.6, 9.4, 0.36, 0x07050c);
+    g.add(new Mesh(new PlaneGeometry(9.9, 8.8), wpMat));
+    // Sleek slim electric-violet accent strip along the outer edge
+    Q(g, side * 5.65, 0, 0.05, 0.65, 9.1, 0.16, Ye(0x4b42d9));
     wingPanels.push(wpMat);
   }
 
@@ -650,31 +632,33 @@ function buildVenue(scene, tools, videoCanvas) {
     Q(person, 0, h * 0.56, 0, 0.46, h * 0.66, 0.32, col);
     Kt(person, 0, h + 0.16, 0, 0.19, 0.21, 0.19, col);
     const waveSide = seed % 2 === 0 ? 1 : -1;
-    const arm = ut(person, waveSide * 0.29, h * 0.82, 0.05);
-    Q(arm, 0, 0.24, 0, 0.1, 0.52, 0.1, col);
+    const arm = ut(person, waveSide * 0.28, h * 0.8, 0.05);
+    Q(arm, 0, 0.22, 0, 0.085, 0.46, 0.085, col);
+    // Crisp tiny glowing handheld ARMY bomb (handle + small glowing globe!)
+    Q(arm, 0, 0.46, 0.02, 0.025, 0.11, 0.025, 0x16111e);
     const bMat = seed % 9 === 0 ? stickGoldMat : seed % 5 === 0 ? stickPinkMat : stickPurpleMat;
-    const bomb = Kt(arm, 0, 0.58, 0.02, 0.095, 0.115, 0.095, bMat);
+    const bomb = Kt(arm, 0, 0.56, 0.02, 0.062, 0.068, 0.062, bMat);
     crowd.push({ person, arm, bomb, waveSide, phase: (seed * 1.37) % TAU });
   };
 
   let fanIdx = 0;
   // Front/lower floor blocks flanking the clear central aisle (z = 2.6 .. 16.5)
-  for (let row = 0; row < 7; row++) {
-    const z = 2.8 + row * 2.15;
+  for (let row = 0; row < 9; row++) {
+    const z = 2.8 + row * 1.65;
     for (const side of [-1, 1]) {
-      for (let col = 0; col < 8; col++) {
-        const x = side * (2.6 + col * 1.55 + ((row + col) % 2) * 0.38);
-        const jz = ((fanIdx * 17) % 10) * 0.07 - 0.35;
+      for (let col = 0; col < 10; col++) {
+        const x = side * (2.25 + col * 1.25 + ((row + col) % 2) * 0.3);
+        const jz = ((fanIdx * 17) % 10) * 0.05 - 0.25;
         addFan(x, z + jz, fanIdx++);
       }
     }
   }
   // Inner pocket crowds tucked neatly between the X-catwalk arms and the main stage
   for (const side of [-1, 1]) {
-    for (let row = 0; row < 3; row++) {
-      const z = -9.6 + row * 1.55;
-      for (let col = 0; col < 4; col++) {
-        const x = side * (4.6 + col * 1.55);
+    for (let row = 0; row < 4; row++) {
+      const z = -10.2 + row * 1.3;
+      for (let col = 0; col < 5; col++) {
+        const x = side * (4.2 + col * 1.25);
         addFan(x, z, fanIdx++);
       }
     }
@@ -725,9 +709,10 @@ function buildVenue(scene, tools, videoCanvas) {
         f.arm.rotation.z = f.waveSide * (0.28 + w * 0.35);
         f.arm.rotation.x = -0.25 + w * 0.2;
         if (cheerEnergy > 0.25) {
-          f.bomb.scale.setScalar(1.18 + 0.2 * hop);
+          const s = 1.18 + 0.28 * hop;
+          f.bomb.scale.set(0.062 * s, 0.068 * s, 0.062 * s);
         } else {
-          f.bomb.scale.setScalar(1.0);
+          f.bomb.scale.set(0.062, 0.068, 0.062);
         }
       }
     },
@@ -1188,11 +1173,11 @@ export function openBtsConcert({ actors, ...tools }) {
       const pulse = 0.92 + 0.2 * Math.sin(t * 5.2);
       if (herBomb) {
         herBomb.stick.visible = true;
-        herBomb.halo.scale.setScalar(pulse);
+        herBomb.halo.scale.setScalar(0.16 * pulse);
       }
       if (himBomb) {
         himBomb.stick.visible = !onShoulders || mode === 'wave';
-        himBomb.halo.scale.setScalar(pulse);
+        himBomb.halo.scale.setScalar(0.16 * pulse);
       }
 
       venue.tick(t, dt);
