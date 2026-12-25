@@ -31,6 +31,7 @@ import { createMinimap } from "./minimap.js";
 import { createCoupleMomentsBar } from "./moments.js";
 import { playMomentSound, playBathFill, setShowerSound, setMomentsMuted, playHappyBirthday, playBlowCandles, playCakeSlice, playBite, playConfettiPop, playApplause, playSparkle, playTwirl } from "./sounds.js";
 import { createBirthdayController, buildBirthdayCorner, createBirthdayBar, spawnConfetti } from "./birthday.js";
+import { openBtsConcert } from "./concert.js";
 const __bdayCtrl = createBirthdayController();
 export function startOurHouse() {
 (()=>{/**
@@ -4630,6 +4631,30 @@ const atTable = () => __bdayBar.isOpen() && !arriving;
 function playAction(action) {
   if (arriving) {
     queuedAction = action;
+    return;
+  }
+  if (action === "concert") {
+    __bdayBar.setPhase("A BTS concert, together ♡");
+    openBtsConcert({
+      actors: couple,
+      Scene: Wo,
+      Camera: je,
+      Color: jt,
+      HemisphereLight: Qo,
+      DirectionalLight: Nr,
+      ut,
+      Q,
+      Kt: $t,
+      Ye: Ve,
+      Mesh: gn,
+      PlaneGeometry: sr,
+      MeshBasicMaterial: ys,
+      CanvasTexture: Xo,
+      Renderer: (canvas) =>
+        canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true })
+          ? new Go({ canvas, antialias: true, preserveDrawingBuffer: true })
+          : $u(canvas),
+    });
     return;
   }
   if (action === "crown") {

@@ -66,7 +66,11 @@ Run the regression suite with `node --test tests/*.js`. The motion and scoring h
 
 In Kitchen & dining, tap the glowing player on the closed fridge, or use Explore → BTS record player. The eight smaller magnets select the first eight tracks. Music keeps playing when you close the panel. Tap the current song to reopen it.
 
-Edit [src/data/bts.json](src/data/bts.json) to change the order or fill in each `src`. For example, put your licensed track at `public/audio/bts/spring-day.mp3` and set its `src` to `"/audio/bts/spring-day.mp3"`. Rebuild after editing the JSON. Files in public are accessible to anyone visiting the site. You can also use a direct HTTPS audio URL or choose a local audio file for this session without uploading it. Auto-advance skips empty paths. No BTS recordings are included.
+Edit [src/data/bts.json](src/data/bts.json) to change the order or fill in each `src`. For example, put your licensed track at `public/audio/bts/spring-day.mp3` and set its `src` to `"/audio/bts/spring-day.mp3"`. Rebuild after editing the JSON. Files in public are accessible to anyone visiting the site. You can also use a direct HTTPS audio URL or choose a local audio file for this session without uploading it. Auto-advance skips empty paths.
+
+### Birthday concert scene
+
+Open **Celebrate 19th Birthday → BTS concert** for the rendered 3D arena, animated 3D crowd, and your two player avatars together in front of the giant screen. Aryan lifts Kritika onto his shoulders while the video plays. Choose either the supplied Singapore live performance or the music video; press **Start the concert** to play its audio. Both clips are in `public/video/` and, like other files in `public`, will be accessible to anyone visiting a deployed site.
 
 ## Phone controls and two-player sessions
 

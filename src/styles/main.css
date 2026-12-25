@@ -780,3 +780,25 @@ body:has(#loader:not([hidden])) :is(#play-pad,#actions,#joystick,#minimap,header
 .rp-card p{margin:0;font:14px/1.5 DM,sans-serif;color:#dcc3cf}
 #rp-dismiss{margin-top:4px;height:38px;padding:0 18px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff30;color:#ffeef4;font:500 13px DM,sans-serif;cursor:pointer}
 #rp-dismiss:hover{background:#f5cb7833;border-color:#f5cb78}
+
+/* Immersive 3D concert, with compact 2D controls over the rendered arena. */
+.bts-concert{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#090612;color:#fff5ff}
+.bts-concert::backdrop{background:#05030add}
+.concert-world{position:absolute;inset:0;display:block;width:100%;height:100%;outline:0}
+.concert-source{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:.001;pointer-events:none}
+.concert-hud{position:absolute;inset:0;z-index:2;pointer-events:none}
+.concert-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:42px;height:42px;border:1px solid #fff8;border-radius:50%;background:#160f22d9;color:#fff;font:28px/1 Georgia,serif;cursor:pointer;pointer-events:auto}
+.concert-header{position:absolute;top:max(15px,env(safe-area-inset-top));left:50%;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(620px,70vw);transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #08040e}
+.concert-header>span{color:#e9c9ff;font:600 10px DM,sans-serif;letter-spacing:2.8px}
+.concert-header h2{margin:7px 0 3px;color:#fff5ff;font:italic 600 clamp(23px,4vw,38px)/1.1 Georgia,serif;text-shadow:0 0 24px #c182ff88}
+.concert-header p{margin:0;color:#eee0f6;font:13px/1.4 DM,sans-serif}
+.concert-controls{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:9px;transform:translateX(-50%);width:min(740px,94vw);text-align:center;pointer-events:auto}
+.concert-tracks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
+.concert-track,.concert-play{min-height:38px;padding:0 16px;border:1px solid #ead0ff75;border-radius:99px;background:#170f24e8;color:#fff5ff;font:500 12px/1.2 DM,sans-serif;cursor:pointer;backdrop-filter:blur(10px)}
+.concert-track[aria-pressed=true]{background:#a56dd1;color:#160e20;border-color:#f1d7ff;font-weight:700}
+.concert-play{min-height:42px;padding:0 22px;background:linear-gradient(135deg,#b46add,#7542a4);border-color:#e4c0ff;font-size:14px;font-weight:700}
+.concert-track:hover,.concert-play:hover{filter:brightness(1.18)}
+.concert-status{margin:0;padding:5px 10px;border-radius:99px;background:#0a0712a6;color:#eadcf4;font:11px/1.35 DM,sans-serif;text-shadow:0 1px 4px #000}
+.concert-chapter{border-color:#ceadf0!important;color:#f5e4ff!important}
+.concert-chapter:hover{background:#50355f!important}
+@media(max-width:640px){.concert-header{top:max(58px,env(safe-area-inset-top));width:94vw}.concert-header>span{font-size:9px;letter-spacing:2px}.concert-header p{font-size:12px}.concert-controls{bottom:max(12px,env(safe-area-inset-bottom));gap:7px}.concert-track{min-height:34px;padding:0 11px;font-size:11px}.concert-play{min-height:39px}}

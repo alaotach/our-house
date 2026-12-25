@@ -94,6 +94,94 @@ function makeCanvasCardTexture(type, color = '#ffd98a') {
   return canvas;
 }
 
+function makePendantTexture(type, photoUrl, onPhotoLoaded) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#f5a2b4';
+  ctx.strokeStyle = '#fff1b5';
+  ctx.lineWidth = 10;
+
+  ctx.beginPath();
+  ctx.moveTo(128, 218);
+  ctx.bezierCurveTo(42, 168, 28, 86, 84, 58);
+  ctx.bezierCurveTo(112, 44, 128, 72, 128, 86);
+  ctx.bezierCurveTo(128, 72, 144, 44, 172, 58);
+  ctx.bezierCurveTo(228, 86, 214, 168, 128, 218);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (type === 'forever') {
+    ctx.fillStyle = '#fff5dc';
+    ctx.font = '700 34px Georgia, serif';
+    ctx.fillText('FOREVER', 128, 112);
+    ctx.font = '700 42px Georgia, serif';
+    ctx.fillText('YOURS', 128, 152);
+  } else if (photoUrl) {
+    const image = new Image();
+    image.onload = () => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(128, 128, 66, 0, TAU);
+      ctx.clip();
+      const scale = Math.max(132 / image.width, 132 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      ctx.drawImage(image, 128 - width / 2, 128 - height / 2, width, height);
+      ctx.restore();
+      ctx.strokeStyle = '#fff1b5';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(128, 128, 66, 0, TAU);
+      ctx.stroke();
+      onPhotoLoaded?.();
+    };
+    image.src = photoUrl;
+  }
+  return canvas;
+}
+
+function makeConcertTicketTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 220;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f7ecdf';
+  ctx.fillRect(0, 0, 512, 220);
+  ctx.fillStyle = '#8e4f78';
+  ctx.fillRect(0, 0, 512, 28);
+  ctx.fillStyle = '#5d3a50';
+  ctx.font = '700 47px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('BTS', 36, 92);
+  ctx.fillStyle = '#2d2630';
+  ctx.font = '700 31px Georgia, serif';
+  ctx.fillText('CONCERT TICKET', 36, 132);
+  ctx.font = '600 19px Georgia, serif';
+  ctx.fillText('ADMIT ONE  •  OUR NEXT MEMORY', 36, 170);
+  ctx.setLineDash([8, 8]);
+  ctx.strokeStyle = '#c5a86d';
+  ctx.beginPath();
+  ctx.moveTo(390, 28);
+  ctx.lineTo(390, 220);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#c5a86d';
+  ctx.textAlign = 'center';
+  ctx.font = '700 17px Georgia, serif';
+  ctx.save();
+  ctx.translate(452, 126);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('BTS ARMY', 0, 0);
+  ctx.restore();
+  return canvas;
+}
+
 /**
  * Shared state controller for the entire 19th Birthday celebration.
  */
@@ -214,7 +302,7 @@ export function createBirthdayController() {
         this.confettiQueue += 34;
         this.setPhase('Opening your 19th birthday keepsake box');
         this.onSoundEvent?.('sparkle');
-        this.onSpeech?.('A golden heart pendant — forever yours, happy 19th');
+        this.onSpeech?.('A double-sided heart pendant — Forever Yours, with our photo inside, and a BTS concert ticket');
       } else if (act === 'twirl') {
         this.setPhase('Birthday dance & twirl!');
         this.confettiQueue += 28;
@@ -846,7 +934,7 @@ export function buildBirthdayCorner(helpers, roomRoot, state, pushTick, addActio
   const { ut, Q, Qt, wt, Kt, Ye, MeshBasicMaterial, Je, Mesh, PlaneGeometry, CanvasTexture } = helpers;
 
   const tx = 2.95;
-  const tz = -2.05;
+  const tz = 2.6;
   const root = ut(roomRoot, tx, 0, tz);
 
   // ----- Table & Linen Skirt -----
@@ -1011,7 +1099,50 @@ export function buildBirthdayCorner(helpers, roomRoot, state, pushTick, addActio
   Kt(giftCharm, 0.025, 0.025, 0, 0.032, 0.034, 0.022, Ye(0xf5a2b4));
   Q(giftCharm, 0, -0.008, 0, 0.056, 0.056, 0.022, Ye(0xf5a2b4)).rotation.z = Math.PI / 4;
   Kt(giftCharm, 0, 0.01, 0, 0.095, 0.095, 0.095, charmGlow);
+  if (CanvasTexture && Mesh && PlaneGeometry) {
+    const giftConfig = window.__OUR_HOUSE_GIFT__;
+    const photoUrl = giftConfig?.pics?.[0] || './images/gallery/photo-01.webp';
+    const frontTexture = new CanvasTexture(makePendantTexture('forever'));
+    let backTexture = null;
+    backTexture = new CanvasTexture(makePendantTexture('photo', photoUrl, () => {
+      backTexture.needsUpdate = true;
+    }));
+    const frontFace = new Mesh(
+      new PlaneGeometry(0.15, 0.15),
+      new MeshBasicMaterial({ map: frontTexture, transparent: true, depthWrite: false }),
+    );
+    frontFace.position.z = 0.024;
+    giftCharm.add(frontFace);
+    const backFace = new Mesh(
+      new PlaneGeometry(0.15, 0.15),
+      new MeshBasicMaterial({ map: backTexture, transparent: true, depthWrite: false }),
+    );
+    backFace.position.z = -0.024;
+    backFace.rotation.y = Math.PI;
+    giftCharm.add(backFace);
+  }
   giftCharm.visible = false;
+
+  // ----- Beside the keepsake box: a BTS concert ticket gift -----
+  const ticketGiftRoot = ut(root, 0.18, 0.9, -0.21);
+  ticketGiftRoot.rotation.y = 0.28;
+  Qt(ticketGiftRoot, 0, 0.09, 0, 0.22, 0.18, 0.22, 0x7d5b91, 0.012);
+  Q(ticketGiftRoot, 0, 0.09, 0, 0.04, 0.184, 0.226, 0xc5a86d);
+  Q(ticketGiftRoot, 0, 0.09, 0, 0.226, 0.184, 0.04, 0xc5a86d);
+  const ticketLid = ut(ticketGiftRoot, 0, 0.181, 0);
+  Qt(ticketLid, 0, 0.025, 0, 0.245, 0.05, 0.245, 0x9870a6, 0.012);
+  Kt(ticketLid, -0.038, 0.065, 0, 0.04, 0.028, 0.028, 0xe8c47e);
+  Kt(ticketLid, 0.038, 0.065, 0, 0.04, 0.028, 0.028, 0xe8c47e);
+  if (CanvasTexture && Mesh && PlaneGeometry) {
+    const ticketTexture = new CanvasTexture(makeConcertTicketTexture());
+    const ticket = new Mesh(
+      new PlaneGeometry(0.34, 0.146),
+      new MeshBasicMaterial({ map: ticketTexture, transparent: true, depthWrite: false }),
+    );
+    ticket.position.set(0, 0.082, 0);
+    ticket.rotation.x = -Math.PI / 2;
+    ticketGiftRoot.add(ticket);
+  }
 
   // Floating "Happy 19th" table sign
   Je(root, 'Happy 19th', 0, 1.05, 0.64, 0.88, 0.25, '#6e283b');
@@ -1431,6 +1562,13 @@ export function createBirthdayBar({ onAction, onClose }) {
     select('bday-buttons').appendChild(b);
     return b;
   });
+  const concert = document.createElement('button');
+  concert.type = 'button';
+  concert.className = 'cb-btn concert-chapter';
+  concert.dataset.action = 'concert';
+  concert.textContent = 'BTS concert';
+  concert.onclick = () => onAction('concert');
+  select('bday-buttons').appendChild(concert);
   select('finish').onclick = onClose;
   sequence.onclick = () => {
     if (auto) {
