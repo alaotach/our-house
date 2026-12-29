@@ -91,43 +91,168 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
       <p class="gm-note">Every single character on this screen was mapped straight from your photo — because even in plain text, you’re still breathtaking.</p>
     `;
     const pre = body.querySelector('#gm-ascii-pre');
-    let data = null;
-    function render(mode) {
-      if (!data) return;
-      pre.replaceChildren();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const GLYPHS = '@#%&*+=-:.<>/\\♥';
+    const MONO = '#f5bdd2';
+    let mode = 'color';
+    let previousMode = 'color';
+    let start = null; // set once the portrait has loaded
+
+    function setup(data) {
+      // Read the font and line height your CSS already gives a row, so proportions match.
+      const probe = document.createElement('div');
+      probe.className = 'gm-ascii-row';
+      probe.textContent = 'M';
+      pre.replaceChildren(probe);
+      const css = getComputedStyle(probe);
+      const family = css.fontFamily || 'monospace';
+      const ratio = parseFloat(css.lineHeight) / parseFloat(css.fontSize) || 1.1;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `100px ${family}`;
+      const advance = ctx.measureText('M').width / 100;
+      const cols = Math.max(...data.lines.slice(0, data.rows).map((l) => l.length));
+
+      const box = getComputedStyle(pre);
+      const inner = pre.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+      const size = Math.min(
+        (inner > 0 ? inner : 320) / (cols * advance),
+        (window.innerHeight * 0.6) / (data.rows * ratio)
+      );
+      const cw = size * advance;
+      const lh = size * ratio;
+      const W = cols * cw;
+      const H = data.rows * lh;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.ceil(W * dpr);
+      canvas.height = Math.ceil(H * dpr);
+      canvas.style.cssText = `display:block;margin:0 auto;width:${W}px;height:${H}px;cursor:pointer;touch-action:pan-y`;
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Animated ASCII portrait. Tap to replay.');
+      pre.replaceChildren(canvas);
+
+      const dots = [];
       for (let r = 0; r < data.rows; r++) {
         const line = data.lines[r];
-        const crow = data.colors[r];
-        const rowEl = document.createElement('div');
-        rowEl.className = 'gm-ascii-row';
-        if (mode === 'mono') {
-          rowEl.style.color = '#f5bdd2';
-          rowEl.textContent = line;
-        } else {
-          for (let c = 0; c < line.length; c++) {
-            const sp = document.createElement('span');
-            sp.textContent = line[c];
-            sp.style.color = crow[c];
-            rowEl.appendChild(sp);
+        for (let c = 0; c < line.length; c++) {
+          if (line[c] === ' ') continue;
+          dots.push({ ch: line[c], color: data.colors[r][c], hx: c * cw, hy: r * lh, x: 0, y: 0, vx: 0, vy: 0, wake: 0, swap: 0 });
+        }
+      }
+
+      let pointer = null;
+      let down = null;
+      let seen = false;
+
+      const scatter = () => {
+        const now = performance.now();
+        dots.forEach((d) => {
+          d.x = d.hx + (Math.random() - 0.5) * W * 0.6;
+          d.y = -Math.random() * H * 0.7 - lh;
+          d.vx = d.vy = 0;
+          d.wake = now + (d.hy / H) * 900 + Math.random() * 500; // top rows land first
+        });
+      };
+
+      const draw = (now) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = `${size}px ${family}`;
+        ctx.textBaseline = 'top';
+        const band = ((now % 4200) / 4200) * (W + H) * 1.8; // diagonal shine
+
+        for (const d of dots) {
+          let flying = false;
+          if (!reduced) {
+            if (now < d.wake) continue;
+            d.vx = (d.vx + (d.hx - d.x) * 0.022) * 0.84;
+            d.vy = (d.vy + (d.hy - d.y) * 0.022) * 0.84;
+            if (pointer) {
+              const dx = d.x - pointer.x, dy = d.y - pointer.y;
+              const dist = Math.hypot(dx, dy) || 1;
+              const reach = W * 0.13;
+              if (dist < reach) {
+                const force = (1 - dist / reach) * 3.2;
+                d.vx += (dx / dist) * force;
+                d.vy += (dy / dist) * force;
+              }
+            }
+            d.x += d.vx;
+            d.y += d.vy;
+            flying = Math.abs(d.x - d.hx) + Math.abs(d.y - d.hy) > size * 2;
+          } else {
+            d.x = d.hx;
+            d.y = d.hy;
+          }
+
+          const shown = now < d.swap ? previousMode : mode;
+          const wave = reduced ? 0 : Math.sin(now / 700 + d.hx / 38 + d.hy / 55) * size * 0.12;
+          const glyph = flying ? GLYPHS[(Math.random() * GLYPHS.length) | 0] : d.ch;
+          ctx.fillStyle = shown === 'mono' ? MONO : d.color;
+          ctx.fillText(glyph, d.x, d.y + wave);
+
+          const shine = reduced ? 0 : 1 - Math.abs(d.hx + d.hy - band) / (size * 7);
+          if (shine > 0) {
+            ctx.globalAlpha = shine * 0.7;
+            ctx.fillStyle = '#fff';
+            ctx.fillText(glyph, d.x, d.y + wave);
+            ctx.globalAlpha = 1;
           }
         }
-        pre.appendChild(rowEl);
-      }
+      };
+
+      const loop = (now) => {
+        if (canvas.isConnected) seen = true;
+        else if (seen) return; // modal closed
+        draw(now);
+        requestAnimationFrame(loop);
+      };
+
+      const at = (e) => {
+        const b = canvas.getBoundingClientRect();
+        return { x: ((e.clientX - b.left) / b.width) * W, y: ((e.clientY - b.top) / b.height) * H };
+      };
+      canvas.onpointerdown = (e) => { down = at(e); pointer = down; };
+      canvas.onpointermove = (e) => { pointer = at(e); };
+      canvas.onpointerup = (e) => {
+        const p = at(e);
+        if (down && Math.hypot(p.x - down.x, p.y - down.y) < 6) scatter();
+        down = null;
+        if (e.pointerType !== 'mouse') pointer = null;
+      };
+      canvas.onpointerleave = canvas.onpointercancel = () => { pointer = down = null; };
+
+      // Called by the color / mono pills: the change ripples across left to right.
+      start = () => {
+        const now = performance.now();
+        if (reduced) { draw(now); return; }
+        dots.forEach((d) => {
+          d.swap = now + (d.hx / W) * 700;
+          d.vy -= Math.random() * 2.5;
+        });
+      };
+
+      scatter();
+      if (reduced) draw(0);
+      else requestAnimationFrame(loop);
     }
+
     fetch('./data/kritika-ascii.json')
       .then((r) => r.json())
-      .then((j) => {
-        data = j;
-        render('color');
-      })
+      .then(setup)
       .catch(() => {
         pre.textContent = 'Could not load portrait.';
       });
+
     body.querySelectorAll('.gm-pill').forEach((btn) => {
       btn.onclick = () => {
         body.querySelectorAll('.gm-pill').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        render(btn.dataset.mode);
+        if (btn.dataset.mode === mode) return;
+        previousMode = mode;
+        mode = btn.dataset.mode;
+        start?.();
       };
     });
     return;
