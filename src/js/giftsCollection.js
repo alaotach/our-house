@@ -1098,12 +1098,77 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
 
   if (id === 'treasury') {
     const { body } = makeGiftModal('treasury', 'The Royal Treasury');
+
+    if (!document.getElementById('tr-style')) {
+      document.head.insertAdjacentHTML('beforeend', `<style id="tr-style">
+.tr-stage{width:min(100%,340px);margin:0 auto 14px;padding-top:12px;perspective:900px;transition:padding-top 1.1s cubic-bezier(.6,0,.2,1)}
+.tr-stage:has(.open){padding-top:140px}
+.tr-box{position:relative;aspect-ratio:1/1;transform-style:preserve-3d;transform:rotateX(8deg)}
+.tr-base{position:absolute;inset:0;border-radius:22px;padding:12px;
+  background:linear-gradient(145deg,#6d1830,#2e0713);
+  box-shadow:0 18px 34px rgba(0,0,0,.45),inset 0 0 0 2px #c9a24b}
+.tr-base svg{display:block;width:100%;height:100%;border-radius:14px}
+.tr-lid{position:absolute;inset:0;transform-origin:50% 0;transform-style:preserve-3d;transform:translateZ(2px);
+  transition:transform 1.1s cubic-bezier(.6,0,.2,1)}
+.tr-face{position:absolute;inset:0;border-radius:22px;display:grid;place-content:center;text-align:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;font-family:Georgia,serif;font-style:italic}
+.tr-front{background:linear-gradient(145deg,#8a2140,#3d0a1a);color:#e8c878;font-size:24px;
+  box-shadow:inset 0 0 0 2px #c9a24b,inset 0 0 0 10px #5a1228,inset 0 0 0 11px #c9a24b}
+.tr-back{transform:rotateX(180deg);color:#7a2a3e;font-size:21px;
+  background:radial-gradient(circle,#fff6ee,#e9cfc6);box-shadow:inset 0 0 0 9px #4d0f22}
+.tr-box.open .tr-lid{transform:translateZ(2px) rotateX(108deg)}
+.tr-pendant{transform-origin:150px 150px;animation:tr-sway 4s ease-in-out infinite alternate}
+.tr-glint{opacity:0;transform-box:fill-box;transform-origin:center}
+.tr-box.open .tr-glint{animation:tr-glint 2.4s ease-in-out infinite}
+@keyframes tr-sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
+@keyframes tr-glint{0%,60%,100%{opacity:0;transform:scale(.2)}80%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tr-pendant,.tr-glint{animation:none!important}.tr-lid{transition:none}}
+</style>`);
+    }
+
+    const heart = 'M150 262 C128 244 94 222 94 190 C94 170 109 158 125 158 C137 158 146 165 150 175 C154 165 163 158 175 158 C191 158 206 170 206 190 C206 222 172 244 150 262Z';
+    const chain = 'M22 14 C40 92 100 146 150 148 C200 146 260 92 278 14';
+    const glint = (x, y, d) =>
+      `<g transform="translate(${x} ${y})"><path class="tr-glint" style="animation-delay:${d}s" fill="#fff" d="M0-11Q1-1 11 0Q1 1 0 11Q-1 1-11 0Q-1-1 0-11Z"/></g>`;
+
     body.innerHTML = `
-      <div class="gm-box-wrap" id="gm-box">
-        <div class="gm-box-lid"></div>
-        <div class="gm-box-inside">
-          <div class="gm-chain"></div>
-          <div class="gm-pendant" id="gm-pendant">K</div>
+      <div class="tr-stage">
+        <div class="tr-box" id="gm-box">
+          <div class="tr-base">
+            <svg viewBox="0 0 300 300" role="img" aria-label="Gold heart pendant on a chain">
+              <defs>
+                <radialGradient id="tr-velvet" cx="50%" cy="55%" r="70%">
+                  <stop offset="0" stop-color="#3a2a52"/><stop offset="1" stop-color="#110b1e"/>
+                </radialGradient>
+                <linearGradient id="tr-gold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff3bf"/><stop offset=".35" stop-color="#e3b44f"/>
+                  <stop offset=".6" stop-color="#a8751f"/><stop offset="1" stop-color="#f6d98a"/>
+                </linearGradient>
+                <radialGradient id="tr-gem" cx="35%" cy="30%" r="75%">
+                  <stop offset="0" stop-color="#ffd6e0"/><stop offset=".45" stop-color="#d8305c"/><stop offset="1" stop-color="#62071f"/>
+                </radialGradient>
+              </defs>
+              <rect width="300" height="300" fill="url(#tr-velvet)"/>
+              <path d="${chain}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="7" transform="translate(3 6)"/>
+              <path d="${chain}" fill="none" stroke="url(#tr-gold)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="3 6"/>
+              <path d="${chain}" fill="none" stroke="#f3d27a" stroke-width="1.6"/>
+              <g class="tr-pendant">
+                <circle cx="150" cy="154" r="7" fill="none" stroke="url(#tr-gold)" stroke-width="3.5"/>
+                <path d="${heart}" fill="#000" opacity=".4" transform="translate(4 8)"/>
+                <path d="${heart}" fill="url(#tr-gold)" stroke="#8a5d12" stroke-width="1.5"/>
+                <path d="${heart}" fill="none" stroke="#fff6cf" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=".1 8"
+                      transform="translate(150 208) scale(.85) translate(-150 -208)"/>
+                <text id="gm-pendant" x="150" y="207" text-anchor="middle" font-family="Georgia,serif" font-style="italic"
+                      font-size="38" fill="#5a3606" style="text-shadow:0 1px 0 #fff0b8">K</text>
+                <circle cx="150" cy="228" r="8" fill="url(#tr-gem)" stroke="#fff3bf" stroke-width="2.5"/>
+              </g>
+              ${glint(116, 174, 0)}${glint(194, 214, .9)}${glint(72, 100, 1.6)}
+            </svg>
+          </div>
+          <div class="tr-lid">
+            <div class="tr-face tr-front">for Kritika</div>
+            <div class="tr-face tr-back">yours, always<br>♡</div>
+          </div>
         </div>
       </div>
       <div class="gm-toolbar">
@@ -1112,6 +1177,7 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
       </div>
       <button type="button" class="gm-action-btn" id="gm-box-toggle">Open jewellery box</button>
     `;
+
     const box = body.querySelector('#gm-box');
     const pend = body.querySelector('#gm-pendant');
     const btn = body.querySelector('#gm-box-toggle');
@@ -1123,8 +1189,10 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
       p.onclick = () => {
         body.querySelectorAll('.gm-pill').forEach((b) => b.classList.remove('active'));
         p.classList.add('active');
-        pend.innerHTML = p.dataset.eng;
+        pend.textContent = p.dataset.eng;
+        pend.setAttribute('font-size', p.dataset.eng.length > 1 ? 24 : 38);
       };
     });
+    return;
   }
 }
