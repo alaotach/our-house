@@ -8,7 +8,7 @@
  */
 
 const KEEPSAKES = [
-  { id: 'dolls', label: 'Seven BTS chibi dolls', note: 'The first gift you gave me.', x: 20, y: 30, glyph: 'VII' },
+  { id: 'dolls', label: 'Seven BTS chibi dolls', note: 'The first gift I gave you.', x: 20, y: 30, glyph: 'VII' },
   { id: 'chai', label: 'A steaming cup of chai', note: 'Our little cooking adventures.', x: 52, y: 21, glyph: 'C' },
   { id: 'maggi', label: 'A Maggi packet', note: 'Somehow, a recurring character in our love story.', x: 80, y: 32, glyph: 'M' },
   { id: 'bubble', label: 'A bubble blower', note: 'The happiness I love seeing on your face.', x: 16, y: 56, glyph: 'o' },
