@@ -482,21 +482,105 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
   }
 
   if (id === 'newspaper') {
-    const { body } = makeGiftModal('news', 'The 2007 Daily Chronicle');
+    let vid = null;
+    const { body } = makeGiftModal('news', 'The 2007 Daily Chronicle', () => {
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.load();
+      }
+    });
+
+    const VIDEO = './video/newspaper-portrait.mp4';
+
+    if (!document.getElementById('wp-style')) {
+      document.head.insertAdjacentHTML('beforeend', `
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap">
+<style id="wp-style">
+.wp{container-type:inline-size;position:relative;text-align:center;color:#2b1d0e;
+  font-family:'IM Fell English',Georgia,serif;line-height:1.45;padding:22px 20px 16px;
+  background:
+    radial-gradient(circle at 12% 18%,rgba(120,75,25,.20),transparent 22%),
+    radial-gradient(circle at 88% 72%,rgba(120,75,25,.16),transparent 26%),
+    radial-gradient(circle at 70% 8%,rgba(255,250,225,.6),transparent 30%),
+    repeating-linear-gradient(0deg,rgba(90,60,20,.035) 0 1px,transparent 1px 3px),
+    #ead9ac;
+  box-shadow:inset 0 0 60px rgba(100,60,15,.55),inset 0 0 12px rgba(70,40,10,.5),0 10px 30px rgba(0,0,0,.35);}
+.wp::before{content:'';position:absolute;inset:9px;border:3px double #4a3216;pointer-events:none}
+.wp *{box-sizing:border-box}
+.wp h3,.wp h4,.wp p{margin:0;padding:0;color:inherit;letter-spacing:normal;text-transform:none}
+.wp-top,.wp-foot{font-family:'IM Fell English SC',serif;font-size:12px;letter-spacing:.08em}
+.wp-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:0 4px 6px}
+.wp h3.wp-mast{font-family:'UnifrakturMaguntia',serif;font-weight:400;font-size:clamp(34px,12cqw,70px);
+  line-height:1.05;text-shadow:1px 1px 0 rgba(255,245,210,.8)}
+.wp-motto{font-style:italic;font-size:13px;margin-bottom:8px!important}
+.wp-bar{border-block:3px double #2b1d0e;padding:3px;font-family:'IM Fell English SC',serif;font-size:12px}
+.wp h4.wp-head{font-family:'Cinzel Decorative',serif;font-weight:700;font-size:clamp(20px,6.4cqw,36px);
+  line-height:1.15;margin:14px 0 10px;text-wrap:balance}
+.wp-frame{margin:0 auto 12px;max-width:340px;padding:7px;border:2px solid #2b1d0e;
+  outline:1px solid #2b1d0e;outline-offset:3px;background:#d9c48e}
+.wp-photo{position:relative;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,#8a744c,#241a0d 80%)}
+.wp-photo video,.wp-photo img{width:100%;height:100%;object-fit:cover;filter:sepia(.78) contrast(1.08) brightness(.96)}
+.wp-photo img{animation:wp-move 7s ease-in-out infinite alternate}
+.wp-moon{font-size:74px;color:#f3e3b0;text-shadow:0 0 24px #f3e3b0;animation:wp-float 4s ease-in-out infinite alternate}
+.wp-star{position:absolute;color:#fff3c4;animation:wp-twinkle 2.2s ease-in-out infinite;pointer-events:none}
+.wp-frame figcaption{font-style:italic;font-size:12px;padding-top:6px}
+.wp p.wp-lead{font-size:17px;text-align:justify;hyphens:auto;padding:0 4px}
+.wp p.wp-lead::first-letter{float:left;font-family:'UnifrakturMaguntia',serif;font-size:3.4em;line-height:.85;padding:4px 6px 0 0}
+.wp-orn{margin:10px 0;letter-spacing:.5em;font-size:13px}
+.wp-cols{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #2b1d0e;border-bottom:1px solid #2b1d0e}
+.wp-cols section{padding:10px 12px}
+.wp-cols section+section{border-left:1px solid #2b1d0e}
+.wp-cols b{display:block;font-family:'IM Fell English SC',serif;font-size:16px;font-weight:400;margin-bottom:4px;border-bottom:1px dotted #2b1d0e}
+.wp-cols p{font-size:14.5px}
+.wp-notice{margin:12px auto;padding:8px 12px;border:2px dashed #5a3b18;font-family:'IM Fell English SC',serif;font-size:14px}
+.wp-seal{width:58px;height:58px;margin:0 auto 6px;border-radius:47% 53% 50% 50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#b23a2e,#6b120e);color:#f3d9a0;
+  font-family:'Cinzel Decorative',serif;font-size:24px;transform:rotate(-8deg);
+  box-shadow:0 3px 6px rgba(50,10,0,.45),inset 0 0 0 5px rgba(60,0,0,.25)}
+@container (max-width:420px){
+  .wp-cols{grid-template-columns:1fr}
+  .wp-cols section+section{border-left:0;border-top:1px solid #2b1d0e}
+}
+@keyframes wp-move{from{transform:scale(1)}to{transform:scale(1.12) translate(2%,-2%)}}
+@keyframes wp-float{to{transform:translateY(-8px)}}
+@keyframes wp-twinkle{50%{opacity:.15;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.wp *{animation:none!important}}
+</style>`);
+    }
+
+    const stars = [[12,18,0],[24,68,.7],[78,22,1.1],[86,60,.3],[66,80,1.5],[38,12,1.8],[55,70,.9]]
+      .map(([x, y, d]) => `<span class="wp-star" style="left:${x}%;top:${y}%;animation-delay:${d}s">✦</span>`)
+      .join('');
+
     body.innerHTML = `
-      <article class="gm-paper">
-        <div class="gm-paper-top">EST. 2007 &nbsp;·&nbsp; TUESDAY, 25 DECEMBER 2007 &nbsp;·&nbsp; SPECIAL EDITION</div>
-        <h3 class="gm-paper-mast">The Daily Miracle</h3>
-        <div class="gm-paper-rule"></div>
-        <h4>EXTRA! A LITTLE GODDESS HAS ARRIVED</h4>
-        <p class="gm-paper-lead">Sources across the universe confirm the arrival of <b>Kritika</b> on Christmas Day, bringing an unexplained rise in warmth, laughter, brown-eyed magic, and future 14-hour phone calls.</p>
-        <div class="gm-paper-cols">
-          <p><b>Weather Forecast:</b> Mostly starry with a 100% chance of a certain boy spending the rest of his life falling in love with her.</p>
-          <p><b>Arts &amp; Culture:</b> Experts already predict an obsession with seven talented men, thick romance novels, Maggi, and the word “ovyo”.</p>
+      <article class="wp">
+        <div class="wp-top"><span>Est. 2007</span><span>Tuesday, 25 December 2007</span><span>Price: One Hug</span></div>
+        <h3 class="wp-mast">The Daily Miracle</h3>
+        <p class="wp-motto">All the magic that's fit to print</p>
+        <div class="wp-bar">✦ Special Christmas Edition ✦ Delivered by Owl ✦</div>
+        <h4 class="wp-head">EXTRA! A Little Goddess Has Arrived</h4>
+        <figure class="wp-frame">
+          <div class="wp-photo">
+            <video src="${VIDEO}" autoplay loop muted playsinline aria-label="Moving newspaper portrait of Kritika"></video>
+            <span aria-hidden="true">${stars}</span>
+          </div>
+          <figcaption>The little goddess herself — caught stepping out of the frame.</figcaption>
+        </figure>
+        <p class="wp-lead">Sources across the universe confirm the arrival of <b>Kritika</b> on Christmas Day, bringing an unexplained rise in warmth, laughter, brown-eyed magic, and future 14-hour phone calls.</p>
+        <div class="wp-orn" aria-hidden="true">❦ ✧ ❦</div>
+        <div class="wp-cols">
+          <section><b>Weather Forecast</b><p>Mostly starry with a 100% chance of a certain boy spending the rest of his life falling in love with her.</p></section>
+          <section><b>Arts &amp; Culture</b><p>Experts already predict an obsession with seven talented men, thick romance novels, Maggi, and the word “ovyo”.</p></section>
         </div>
-        <div class="gm-paper-foot">Archived with love · 19th Birthday Edition</div>
+        <div class="wp-notice">Notice: One extraordinary girl. No returns, no replacements.</div>
+        <div class="wp-seal" aria-hidden="true">K</div>
+        <div class="wp-foot">Archived with love · 19th Birthday Edition</div>
       </article>
     `;
+    vid = body.querySelector('video');
+    vid?.play().catch(() => {});
     return;
   }
 
