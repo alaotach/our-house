@@ -563,7 +563,7 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
         <h4 class="wp-head">EXTRA! A Little Goddess Has Arrived</h4>
         <figure class="wp-frame">
           <div class="wp-photo">
-            <video src="${VIDEO}" autoplay loop muted playsinline aria-label="Moving newspaper portrait of Kritika"></video>
+            <video src="${VIDEO}" autoplay muted playsinline aria-label="Moving newspaper portrait of Kritika"></video>
             <span aria-hidden="true">${stars}</span>
           </div>
           <figcaption>The little goddess herself — caught stepping out of the frame.</figcaption>
