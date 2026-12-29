@@ -505,56 +505,385 @@ export function openGiftExperience(id, { onOpenAsciiBouquet } = {}) {
 
   if (id === 'bouquetBuilder') {
     const { body, close } = makeGiftModal('bbuild', 'Build Your Own Bouquet');
+
+    const FLOWERS = {
+      rose:     { name: 'Rose',      color: '#e4597f' },
+      lily:     { name: 'Lily',      color: '#f7a8c4' },
+      wisteria: { name: 'Wisteria',  color: '#b898f2' },
+      sun:      { name: 'Sunflower', color: '#ffc94a' },
+      peony:    { name: 'Peony',     color: '#ffe6d8' },
+    };
+    const WRAPS = { Blush: '#f0b6c8', Kraft: '#d9bf98', Violet: '#bda9e6', Midnight: '#4a3449' };
+    const RIBBONS = { Gold: '#f5cb78', Rose: '#d94e72', Pearl: '#fdf8f4' };
+    const MAX = 15;
+    const TAU = Math.PI * 2;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const make = (type) => ({ type, born: performance.now() });
+
+    let stems = ['rose', 'lily', 'peony', 'rose', 'wisteria', 'lily', 'sun'].map((t, i) => ({ type: t, born: performance.now() + i * 130 }));
+    let wrap = 'Blush';
+    let ribbon = 'Gold';
+
+    if (!document.getElementById('bq-style')) {
+      const style = document.createElement('style');
+      style.id = 'bq-style';
+      style.textContent = `
+        .bq{display:flex;flex-direction:column;gap:14px}
+        .bq-stage{position:relative;overflow:hidden;border-radius:140px 140px 18px 18px;
+          background:radial-gradient(circle at 50% 35%,#5a3650,#24151f 75%)}
+        .bq-stage canvas{display:block;width:100%;height:min(50vh,400px);cursor:grab;touch-action:pan-y}
+        .bq-stage canvas:active{cursor:grabbing}
+        .bq-tag{position:absolute;right:12px;bottom:14px;max-width:42%;padding:6px 10px;
+          background:#fff8ef;color:#4a2b3a;border-radius:3px 12px 12px 3px;transform:rotate(-5deg);
+          font:italic 13px Georgia,serif;overflow-wrap:anywhere}
+        .bq-tag:empty{display:none}
+        .bq-petal{position:absolute;width:9px;height:13px;border-radius:80% 0 80% 0;pointer-events:none}
+        .bq-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+        .bq button.bq-chip,.bq button.bq-link{font:inherit;font-size:13px;color:inherit;cursor:pointer;
+          background:transparent;border:1px solid rgba(217,78,114,.35);border-radius:999px;padding:6px 11px}
+        .bq button.bq-chip:hover{border-color:#d94e72;transform:translateY(-1px)}
+        .bq button:disabled{opacity:.4;cursor:default}
+        .bq-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+        .bq button.bq-sw{width:28px;height:28px;border-radius:50%;cursor:pointer;padding:0;
+          border:2px solid rgba(128,128,128,.35)}
+        .bq button.bq-sw[aria-pressed="true"]{outline:2px solid #d94e72;outline-offset:2px}
+        .bq button:focus-visible,.bq input:focus-visible{outline:2px solid #d94e72;outline-offset:2px}
+        .bq-label{font-size:13px;min-width:52px}
+        .bq input{font:inherit;color:inherit;background:transparent;width:100%;box-sizing:border-box;
+          border:0;border-bottom:1px solid rgba(217,78,114,.45);padding:6px 2px;text-align:center}
+        .bq-status{font-size:12px;opacity:.75;text-align:center;margin:0}
+      `;
+      document.head.appendChild(style);
+    }
+
     body.innerHTML = `
-      <div class="gm-bb-preview" id="gm-bb-preview">
-        <div class="gm-bb-flowers" id="gm-bb-flowers"></div>
-        <div class="gm-bb-wrap" id="gm-bb-wrap"></div>
-        <div class="gm-bb-ribbon" id="gm-bb-ribbon"></div>
+      <div class="bq">
+        <div class="bq-stage">
+          <canvas role="img" aria-label="Your 3D bouquet. Drag to rotate."></canvas>
+          <div class="bq-tag"></div>
+        </div>
+        <p class="bq-status" aria-live="polite"></p>
+        <div class="bq-row">
+          ${Object.entries(FLOWERS).map(([k, f]) =>
+            `<button type="button" class="bq-chip" data-add="${k}"><span class="bq-dot" style="background:${f.color}"></span>${f.name}</button>`).join('')}
+        </div>
+        <div class="bq-row">
+          <button type="button" class="bq-link" data-act="undo">Undo stem</button>
+          <button type="button" class="bq-link" data-act="shuffle">Shuffle</button>
+          <button type="button" class="bq-link" data-act="surprise">Surprise me</button>
+          <button type="button" class="bq-link" data-act="clear">Clear</button>
+        </div>
+        ${[['Paper', 'wrap', WRAPS], ['Ribbon', 'ribbon', RIBBONS]].map(([label, key, set]) => `
+          <div class="bq-row"><span class="bq-label">${label}</span>
+            ${Object.entries(set).map(([n, c]) =>
+              `<button type="button" class="bq-sw" data-${key}="${n}" style="background:${c}" aria-label="${n} ${label.toLowerCase()}" title="${n}"></button>`).join('')}
+          </div>`).join('')}
+        <input class="bq-note" maxlength="40" placeholder="Add a little note to the tag" aria-label="Gift note">
+        <button type="button" class="gm-action-btn" id="gm-open-ascii">Open Living 3D ASCII Bouquet</button>
       </div>
-      <div class="gm-bb-opts">
-        <label>Flowers
-          <select id="gm-bb-f">
-            <option value="#f598b8">Pink Lilies &amp; Roses</option>
-            <option value="#b898f2">Lavender Wisteria</option>
-            <option value="#ffda75">Warm Sunflowers</option>
-            <option value="#fff2e8">Cream Peonies</option>
-          </select>
-        </label>
-        <label>Wrapping paper
-          <select id="gm-bb-w">
-            <option value="#f0b6c8">Blush Paper</option>
-            <option value="#e6d3b8">Kraft Linen</option>
-            <option value="#cbb8eb">Soft Violet</option>
-            <option value="#281d24">Midnight Velvet</option>
-          </select>
-        </label>
-        <label>Ribbon
-          <select id="gm-bb-r">
-            <option value="#f5cb78">Satin Gold</option>
-            <option value="#d94e72">Rose Silk</option>
-            <option value="#ffffff">Pearl White</option>
-          </select>
-        </label>
-      </div>
-      <button type="button" class="gm-action-btn" id="gm-open-ascii">Open Living 3D ASCII Bouquet</button>
     `;
-    const fl = body.querySelector('#gm-bb-flowers');
-    const wr = body.querySelector('#gm-bb-wrap');
-    const rb = body.querySelector('#gm-bb-ribbon');
-    const fSel = body.querySelector('#gm-bb-f');
-    const wSel = body.querySelector('#gm-bb-w');
-    const rSel = body.querySelector('#gm-bb-r');
-    const update = () => {
-      fl.innerHTML = Array.from({ length: 7 }, (_, i) => `<i style="background:${fSel.value};transform:rotate(${(i - 3) * 14}deg)"></i>`).join('');
-      wr.style.borderTopColor = wSel.value;
-      rb.style.background = rSel.value;
+
+    const $ = (s) => body.querySelector(s);
+    const stage = $('.bq-stage');
+    const canvas = $('canvas');
+    const ctx = canvas.getContext('2d');
+
+    /* ---------- 3D geometry ---------- */
+    const add3 = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+    const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const norm = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
+
+    // Fixed golden-angle dome slots, so adding a stem never moves the others.
+    const slot = (i) => {
+      const a = i * 2.39996 + 0.6;
+      const th = 1.15 * Math.sqrt(i / MAX);
+      return [85 * Math.sin(th) * Math.sin(a), 50 + 85 * Math.cos(th), 85 * Math.sin(th) * Math.cos(a)];
     };
-    fSel.onchange = wSel.onchange = rSel.onchange = update;
-    update();
-    body.querySelector('#gm-open-ascii').onclick = () => {
+
+    // bloom: 0 is a closed bud, 1 is fully open.
+    const flower = (type, c, bloom) => {
+      const axis = norm(add3(c, [0, -20, 18]));
+      const u = norm(cross(axis, [0.3, 0.1, 1]));
+      const v = cross(axis, u);
+      const out = [];
+      const size = 0.35 + 0.65 * bloom;
+      const petals = (n, len, w, lift, curl, color, turn = 0) => {
+        for (let i = 0; i < n; i++) {
+          const a = (TAU * i) / n + turn;
+          const radial = add3(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
+          const side = cross(axis, radial);
+          const edge = (dir) => [0, 0.25, 0.5, 0.75, 0.95].map((t) => {
+            const L = 1.5 + (lift + curl * t - 1.5) * bloom;
+            const half = w * Math.sin(Math.PI * (0.1 + 0.85 * t)) * size * dir;
+            return add3(c, mul(radial, len * t * Math.cos(L) * size), mul(side, half),
+              mul(axis, len * t * Math.sin(L) * size + Math.abs(half) * 0.25));
+          });
+          const L = 1.5 + (lift + curl - 1.5) * bloom;
+          const tip = add3(c, mul(radial, len * Math.cos(L) * size), mul(axis, len * Math.sin(L) * size));
+          out.push({ pts: [...edge(1), tip, ...edge(-1).reverse()], color });
+        }
+      };
+      const ball = (p, r, color) => out.push({ pts: [p], r: r * size, color });
+      const at = (x, y, z) => add3(c, mul(u, x * size), mul(v, y * size), mul(axis, z * size));
+
+      if (type === 'rose') {
+        petals(5, 29, 17, 0.25, 0.55, '#c93f68');
+        petals(5, 23, 14, 0.7, 0.55, '#e4597f', 0.63);
+        petals(4, 17, 11, 1.05, 0.55, '#f07896', 0.2);
+        ball(at(0, 0, 9), 7, '#d94a72');
+      } else if (type === 'lily') {
+        petals(3, 39, 10, 0.95, -0.85, '#f7a8c4');
+        petals(3, 36, 9, 1.05, -0.8, '#fcd0df', TAU / 6);
+        for (let i = 0; i < 5; i++) {
+          const end = at(9 * Math.cos(i * 1.26), 9 * Math.sin(i * 1.26), 24);
+          out.push({ pts: [c, end], w: 1.2, color: '#d8b48a' });
+          ball(end, 2.6, '#c8722f');
+        }
+      } else if (type === 'sun') {
+        petals(14, 33, 6, 0.1, 0.25, '#f2ab27');
+        petals(14, 28, 5, 0.35, 0.25, '#ffd45c', 0.22);
+        ball(at(0, 0, 6), 12, '#5b3320');
+        for (let i = 0; i < 9; i++) ball(at(7 * Math.cos(i * 0.7), 7 * Math.sin(i * 0.7), 14), 2.4, '#8a5a2b');
+      } else if (type === 'peony') {
+        petals(8, 30, 15, 0.2, 0.45, '#f6cfc4');
+        petals(7, 23, 13, 0.6, 0.6, '#ffe6d8', 0.35);
+        petals(6, 16, 10, 0.95, 0.6, '#fff3ea', 0.8);
+        ball(at(0, 0, 8), 5, '#f4b98a');
+      } else {
+        const tones = ['#e0d2fd', '#c7abf6', '#a988e8', '#8b68d0'];
+        const out2 = norm([c[0] + 0.01, 0, c[2]]);
+        [[0, 0, 64], [-13, -5, 46], [11, 7, 36]].forEach(([dx, dz, len], n) => {
+          const path = (t) => add3(c, [dx * size, (8 - len * t) * size, dz * size], mul(out2, (6 + 22 * Math.sin(t * 1.7)) * size));
+          for (let j = 0; j < 7; j++) out.push({ pts: [path(j / 7), path((j + 1) / 7)], w: 1.1, color: '#7d9a62' });
+          for (let i = 0; i < 12; i++) {
+            const t = 0.03 + i / 14;
+            const a = i * 2.4 + n;
+            const d = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)];
+            const q = add3(path(t), mul(d, (6 - 3.5 * t) * size));
+            const z = (7.5 - 4 * t) * size;
+            const at2 = (x, y, o) => add3(q, mul(side, x * z), [0, y * z, 0], mul(d, o * z));
+            const tone = Math.floor(t * 2.6);
+            out.push({ color: tones[tone], pts: [[-1, 0.1], [-0.8, 0.85], [0, 0.55], [0.8, 0.85], [1, 0.1], [0, -0.35]].map(([x, y]) => at2(x, y, y * 0.35)) });
+            out.push({ color: tones[tone + 1], pts: [at2(-0.45, 0, 0.3), at2(0.45, 0, 0.3), at2(0, -1, 0.65)] });
+            if (i < 8) ball(at2(0, 0.08, 0.45), 1, '#ffe38a');
+          }
+          for (let j = 0; j < 4; j++) ball(path(0.88 + j * 0.045), 2.4 - j * 0.4, '#8b68d0');
+        });
+      }
+      return out;
+    };
+
+    const wrapping = () => {
+      const out = [];
+      const paper = WRAPS[wrap];
+      const ring = (a, r, y) => [r * Math.sin(a), y, r * Math.cos(a)];
+      const rim = (a) => 70 + 17 * Math.abs(Math.sin(a * 3)) - 22 * Math.max(0, Math.cos(a));
+      const band = (r0, r1, y0, y1, color, paperSide = true) => {
+        for (let j = 0; j < 18; j++) {
+          const a = (j / 18) * TAU, b = ((j + 1) / 18) * TAU;
+          out.push({ pts: [ring(a, r0, y0(a)), ring(b, r0, y0(b)), ring(b, r1, y1(b)), ring(a, r1, y1(a))], color, paperSide });
+        }
+      };
+      for (let k = 0; k < 3; k++) {
+        band(15 + 73 * (k / 3), 15 + 73 * ((k + 1) / 3), (a) => rim(a) * (k / 3), (a) => rim(a) * ((k + 1) / 3), paper);
+      }
+      band(15, 26, () => 0, () => -38, paper);
+      band(26, 36, () => -38, () => -74, paper);
+      band(19.5, 22.5, () => -4, () => -16, RIBBONS[ribbon], false);
+
+      const color = RIBBONS[ribbon];
+      [-1, 1].forEach((s) => {
+        out.push({ color, pts: [[0, -10, 28], [15 * s, 4, 32], [31 * s, 1, 30], [30 * s, -19, 30], [15 * s, -20, 32]] });
+        out.push({ color, pts: [[2 * s, -13, 30], [18 * s, -58, 44], [11 * s, -53, 44], [5 * s, -60, 44], [-3 * s, -15, 30]] });
+      });
+      out.push({ color, pts: [[0, -10, 35]], r: 7 });
+      return out;
+    };
+
+    /* ---------- renderer ---------- */
+    let yaw = 0, pitch = 0.32, drag = null, heads = [], shell = wrapping(), seen = false;
+    const rgb = {};
+    const shade = (hex, s) => {
+      const c = rgb[hex] || (rgb[hex] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+      return `rgb(${c.map((n) => Math.min(255, (n * s) | 0)).join(',')})`;
+    };
+    const light = norm([-0.4, 0.7, 0.6]);
+
+    const frame = (now) => {
+      if (canvas.isConnected) seen = true;
+      else if (seen) return; // modal closed: stop the loop
+      requestAnimationFrame(frame);
+
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      if (!W || !H) return;
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      if (!drag && !reduced) yaw += 0.004;
+
+      const k = Math.min(W / 290, H / 300);
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const view = ([x, y, z]) => {
+        const x1 = x * cy + z * sy, z1 = z * cy - x * sy, y1 = y - 45;
+        return [x1, y1 * cp - z1 * sp, y1 * sp + z1 * cp];
+      };
+      const project = (p) => {
+        const s = 600 / (600 - p[2]);
+        return [W / 2 + p[0] * s * k, H / 2 - p[1] * s * k, s * k];
+      };
+
+      const faces = [];
+      const push = (f, offset) => {
+        const pts = f.pts.map((p) => view(offset ? add3(p, offset) : p));
+        faces.push({ ...f, pts, z: pts.reduce((t, p) => t + p[2], 0) / pts.length });
+      };
+      shell.forEach((f) => push(f));
+      heads = [];
+
+      stems.forEach((s, i) => {
+        const t = reduced ? 1 : Math.max(0, Math.min(1, (now - s.born) / 900));
+        if (!t) return;
+        const bloom = 1 - Math.pow(1 - t, 3);
+        if (s.slot !== i || bloom < 1 || !s.geo) {
+          s.geo = flower(s.type, slot(i), bloom);
+          s.slot = i;
+        }
+        const sway = reduced ? [0, 0, 0] : [Math.sin(now / 900 + i) * 2.5, 0, Math.cos(now / 1100 + i * 2) * 2];
+        const c = slot(i), mid = [c[0] * 0.3, c[1] * 0.55, c[2] * 0.3];
+        push({ pts: [[0, 0, 0], mid], w: 3, color: '#5f8a5a' });
+        push({ pts: [mid, add3(c, sway)], w: 3, color: '#5f8a5a' });
+        push({ pts: [mid, add3(mid, [c[0] * 0.5 - 8, 12, c[2] * 0.5]), add3(mid, [c[0] * 0.8, 34, c[2] * 0.8]), add3(mid, [c[0] * 0.3 + 9, 17, c[2] * 0.3])], color: '#6f9e66' });
+        s.geo.forEach((f) => push(f, sway));
+        const h = view(add3(c, sway, [0, s.type === 'wisteria' ? -16 : 0, 0]));
+        heads.push({ i, z: h[2], p: project(h) });
+      });
+
+      faces.sort((a, b) => a.z - b.z);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      for (const f of faces) {
+        const pts = f.pts.map(project);
+        if (f.r) {
+          const [x, y, s] = pts[0], r = f.r * s;
+          const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+          g.addColorStop(0, shade(f.color, 1.3));
+          g.addColorStop(1, shade(f.color, 0.75));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, TAU);
+          ctx.fill();
+          continue;
+        }
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        if (f.w) {
+          ctx.strokeStyle = shade(f.color, 0.95);
+          ctx.lineWidth = f.w * k;
+          ctx.stroke();
+          continue;
+        }
+        const [a, b, c] = [f.pts[0], f.pts[f.pts.length >> 1], f.pts[f.pts.length - 1]];
+        const n = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
+        let s = 0.62 + 0.45 * Math.abs(n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+        if (f.paperSide && f.z < 0) s *= 0.75; // inside of the paper
+        ctx.closePath();
+        ctx.fillStyle = shade(f.color, s);
+        ctx.fill();
+        ctx.strokeStyle = f.paperSide ? ctx.fillStyle : 'rgba(70,15,40,.25)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    };
+
+    /* ---------- interaction ---------- */
+    const render = () => {
+      shell = wrapping();
+      body.querySelectorAll('[data-wrap]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.wrap === wrap));
+      body.querySelectorAll('[data-ribbon]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ribbon === ribbon));
+      body.querySelectorAll('[data-add]').forEach((b) => { b.disabled = stems.length >= MAX; });
+      $('.bq-status').textContent = !stems.length
+        ? 'Pick a flower to start your bouquet'
+        : `${stems.length} ${stems.length === 1 ? 'stem' : 'stems'}. Drag to spin, tap a flower to remove it`;
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, moved: 0 };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      yaw += dx * 0.012;
+      pitch = Math.max(-0.05, Math.min(0.9, pitch + dy * 0.006));
+      drag = { x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (drag && drag.moved < 6) {
+        const box = canvas.getBoundingClientRect();
+        const x = e.clientX - box.left, y = e.clientY - box.top;
+        const hit = heads
+          .filter(({ p }) => Math.hypot(p[0] - x, p[1] - y) < 28 * p[2])
+          .sort((a, b) => b.z - a.z)[0];
+        if (hit) { stems.splice(hit.i, 1); render(); }
+      }
+      drag = null;
+    });
+    canvas.addEventListener('pointercancel', () => { drag = null; });
+
+    const burst = (color) => {
+      if (reduced) return;
+      for (let i = 0; i < 9; i++) {
+        const p = document.createElement('i');
+        p.className = 'bq-petal';
+        p.style.cssText = `background:${color};left:${20 + Math.random() * 60}%;top:12%`;
+        stage.appendChild(p);
+        p.animate(
+          [{ transform: 'none', opacity: 1 },
+           { transform: `translate(${Math.random() * 80 - 40}px,${160 + Math.random() * 100}px) rotate(${Math.random() * 540}deg)`, opacity: 0 }],
+          { duration: 1100 + Math.random() * 800, easing: 'ease-in' }
+        ).onfinish = () => p.remove();
+      }
+    };
+
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+    $('.bq').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const { add, act, wrap: w, ribbon: r } = btn.dataset;
+      if (add && stems.length < MAX) { stems.push(make(add)); burst(FLOWERS[add].color); }
+      if (w) wrap = w;
+      if (r) ribbon = r;
+      if (act === 'undo') stems.pop();
+      if (act === 'clear') stems = [];
+      if (act === 'shuffle') {
+        const types = stems.map((s) => s.type).sort(() => Math.random() - 0.5);
+        stems = types.map(make);
+      }
+      if (act === 'surprise') {
+        const mix = [0, 1, 2].map(() => pick(Object.keys(FLOWERS)));
+        stems = Array.from({ length: 7 + Math.floor(Math.random() * 7) }, (_, i) => ({ type: pick(mix), born: performance.now() + i * 90 }));
+        wrap = pick(Object.keys(WRAPS));
+        ribbon = pick(Object.keys(RIBBONS));
+        burst(FLOWERS[mix[0]].color);
+      }
+      render();
+    });
+
+    $('.bq-note').addEventListener('input', (e) => { $('.bq-tag').textContent = e.target.value; });
+
+    $('#gm-open-ascii').onclick = () => {
+      const bouquet = { stems: stems.map((s) => s.type), wrap: WRAPS[wrap], ribbon: RIBBONS[ribbon], note: $('.bq-note').value };
       close();
-      onOpenAsciiBouquet?.();
+      onOpenAsciiBouquet?.(bouquet);
     };
+
+    render();
+    requestAnimationFrame(frame);
     return;
   }
 
